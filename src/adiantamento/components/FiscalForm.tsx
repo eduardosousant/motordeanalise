@@ -193,7 +193,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                 />
                 <div className="ml-2.5">
                   <div className="text-xs font-semibold text-slate-900">
-                    Fornecimento de Bens / Mercadorias (NF-e)
+                    Fornecimento de Bens (NF-e)
                   </div>
                 </div>
               </label>
@@ -535,7 +535,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                     onChange={(e) => onChange({ retemIss: e.target.checked })}
                     className="rounded text-blue-900 focus:ring-blue-900"
                   />
-                  <span>Reter ISSQN na fonte</span>
+                  <span>Retido na fonte</span>
                 </label>
               </div>
 
