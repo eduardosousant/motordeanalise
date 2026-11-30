@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { BadgeDollarSign, Home, FileText, Shield, Scale, PencilLine, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import {
+    BadgeDollarSign,
+    Home,
+    FileText,
+    Shield,
+    Scale,
+    PencilLine,
+    PanelLeftClose,
+    PanelLeftOpen,
+    X
+} from 'lucide-react';
 import { AppTheme } from '../types.js';
 
 export type ActiveModule = 'TRIBUTACAO_ICMS' | 'ALUGUEL' | 'SERVICOS' | 'COMPARADOR_ORCAMENTOS' | 'EMAIL_ADIANTAMENTO';
@@ -8,13 +18,17 @@ interface SidebarProps {
     currentModule: ActiveModule;
     onSelectModule: (module: ActiveModule) => void;
     currentTheme?: AppTheme;
+    mobileOpen?: boolean;
+    onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-                                                    currentModule,
-                                                    onSelectModule,
-                                                    currentTheme = 'GOV_CLASSIC'
-                                                }) => {
+    currentModule,
+    onSelectModule,
+    currentTheme = 'GOV_CLASSIC',
+    mobileOpen = false,
+    onCloseMobile
+}) => {
     const [isCollapsed, setIsCollapsed] = useState(() => {
         try {
             const savedPreference = localStorage.getItem('auditoria-sidebar-collapsed');
@@ -35,6 +49,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }
             return nextCollapsed;
         });
+    };
+
+    const handleSelect = (moduleId: ActiveModule) => {
+        onSelectModule(moduleId);
+        onCloseMobile?.();
     };
 
     const getSidebarTheme = () => {
@@ -151,79 +170,164 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
     ];
 
+    // Em telas < md, abre como drawer (w-72). Em telas md+, respeita isCollapsed e escala por largura.
+    const widthClasses = isCollapsed
+        ? 'w-72 max-w-[85vw] md:w-16 md:max-w-none'
+        : 'w-72 max-w-[85vw] md:w-56 md:max-w-none lg:w-64 xl:w-72';
+
     return (
-        <aside className={`${isCollapsed ? 'w-16' : 'w-64'} flex flex-col flex-shrink-0 min-h-screen transition-all duration-300 ${s.asideBg}`}>
-            {/* Brand Header */}
-            <div className={`p-3 border-b flex items-center ${isCollapsed ? 'flex-col gap-3' : 'justify-between gap-3'} ${s.headerBorder}`}>
-                <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
-                  <div className={`w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center font-bold border shadow-xs ${s.iconBox}`}>
-                    <Shield className="w-5 h-5" />
-                  </div>
-                  {!isCollapsed && <div>
-                    <h1 className={`text-xs font-bold uppercase tracking-wider ${s.brandTitle}`}>Auditoria Fiscal</h1>
-                    <span className={`text-[10px] font-mono ${s.brandSubtitle}`}>Gestão & Retenções MT</span>
-                  </div>}
-                </div>
-                <button
-                    type="button"
-                    onClick={toggleCollapsed}
-                    aria-label={isCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
-                    aria-expanded={!isCollapsed}
-                    title={isCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
-                    className={`p-1.5 rounded-md text-slate-300 ${s.inactiveHover} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${isCollapsed ? '' : 'flex-shrink-0'}`}
+        <>
+            {/* Backdrop apenas em telas pequenas (< md) quando o drawer está aberto */}
+            {mobileOpen && (
+                <div
+                    className="fixed inset-0 z-40 bg-slate-950/50 md:hidden print:hidden"
+                    onClick={onCloseMobile}
+                    aria-hidden="true"
+                />
+            )}
+
+            <aside
+                className={`
+                    fixed inset-y-0 left-0 z-50 flex flex-col flex-shrink-0 min-h-dvh overflow-y-auto overflow-x-hidden
+                    transition-[width,transform] duration-300 ease-out print:hidden
+                    md:sticky md:top-0 md:h-dvh md:z-20 md:translate-x-0
+                    ${widthClasses}
+                    ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
+                    ${s.asideBg}
+                `}
+            >
+                {/* Brand Header */}
+                <div
+                    className={`p-3 border-b flex items-center min-w-0 ${
+                        isCollapsed ? 'flex-col gap-3 md:gap-2' : 'justify-between gap-2'
+                    } ${s.headerBorder}`}
                 >
-                    {isCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-                </button>
-            </div>
-
-            {/* Menu Options */}
-            <nav className={`p-2 space-y-1.5 flex-1 ${isCollapsed ? 'items-center' : ''}`}>
-                <span className={`text-[10px] font-mono uppercase px-2 font-bold tracking-widest block mb-2 ${s.sectionLabel} ${isCollapsed ? 'sr-only' : ''}`}>
-                    Módulos do Sistema
-                </span>
-
-                {menuItems.map(item => {
-                    const Icon = item.icon;
-                    const isActive = currentModule === item.id;
-
-                    return (
-                        <button
-                            key={item.id}
-                            onClick={() => onSelectModule(item.id)}
-                            aria-label={`${item.title}: ${item.subtitle}`}
-                            title={isCollapsed ? `${item.title} — ${item.subtitle}` : undefined}
-                            className={`w-full rounded-lg text-xs transition flex items-center cursor-pointer border ${
-                                isCollapsed ? 'justify-center p-2.5' : 'justify-between p-2.5 text-left'
-                            } ${
-                                isActive
-                                    ? s.activeItem
-                                    : `text-slate-300 ${s.inactiveHover} border-transparent`
-                            }`}
+                    <div className={`flex items-center min-w-0 ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
+                        <div
+                            className={`w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center font-bold border shadow-xs ${s.iconBox}`}
                         >
-                            <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                                <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? s.activeIcon : s.inactiveIcon}`} />
-                                {!isCollapsed && <div>
-                                    <div className="font-medium leading-tight">{item.title}</div>
-                                    <div className="text-[10px] opacity-75">{item.subtitle}</div>
-                                </div>}
+                            <Shield className="w-5 h-5" />
+                        </div>
+                        {!isCollapsed && (
+                            <div className="min-w-0">
+                                <h1 className={`text-xs font-bold uppercase tracking-wider truncate ${s.brandTitle}`}>
+                                    Auditoria Fiscal
+                                </h1>
+                                <span className={`text-[10px] font-mono block truncate ${s.brandSubtitle}`}>
+                                    Gestão & Retenções MT
+                                </span>
                             </div>
-                            {!isCollapsed && <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono ${
-                                isActive ? s.activeBadge : s.inactiveBadge
-                            }`}>
-                                {item.badge}
-                            </span>}
-                        </button>
-                    );
-                })}
-            </nav>
+                        )}
+                    </div>
 
-            {/* Footer da Sidebar */}
-            <div className={`p-3 border-t text-[10px] text-slate-400 font-mono ${s.footerBorder} ${isCollapsed ? 'text-center' : ''}`}>
-                {!isCollapsed && <>
-                <div>SEFAZ-MT / IN RFB 1.234</div>
-                <div className={s.footerHighlight}>Ambiente em Produção 2026</div>
-                </>}
-            </div>
-        </aside>
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                        {/* Botão recolher/expandir em telas md+ */}
+                        <button
+                            type="button"
+                            onClick={toggleCollapsed}
+                            aria-label={isCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+                            aria-expanded={!isCollapsed}
+                            title={isCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+                            className={`hidden md:inline-flex p-1.5 rounded-md text-slate-300 ${s.inactiveHover} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70`}
+                        >
+                            {isCollapsed ? (
+                                <PanelLeftOpen className="w-4 h-4" />
+                            ) : (
+                                <PanelLeftClose className="w-4 h-4" />
+                            )}
+                        </button>
+
+                        {/* Botão fechar no mobile (< md) */}
+                        {onCloseMobile && (
+                            <button
+                                type="button"
+                                onClick={onCloseMobile}
+                                aria-label="Fechar menu lateral"
+                                className={`md:hidden p-1.5 rounded-md text-slate-300 ${s.inactiveHover} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70`}
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {/* Menu Options */}
+                <nav
+                    aria-label="Módulos do sistema"
+                    className={`p-2 space-y-1.5 flex-1 min-w-0 ${isCollapsed ? 'md:items-center md:flex md:flex-col' : ''}`}
+                >
+                    <span
+                        className={`text-[10px] font-mono uppercase px-2 font-bold tracking-widest block mb-2 ${s.sectionLabel} ${
+                            isCollapsed ? 'md:sr-only' : ''
+                        }`}
+                    >
+                        Módulos do Sistema
+                    </span>
+
+                    {menuItems.map((item) => {
+                        const Icon = item.icon;
+                        const isActive = currentModule === item.id;
+
+                        return (
+                            <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => handleSelect(item.id)}
+                                aria-label={`${item.title}: ${item.subtitle}`}
+                                title={isCollapsed ? `${item.title} — ${item.subtitle}` : undefined}
+                                className={`w-full min-w-0 rounded-lg text-xs transition flex items-center cursor-pointer border ${
+                                    isCollapsed
+                                        ? 'justify-between p-2.5 text-left md:justify-center md:p-2.5'
+                                        : 'justify-between gap-2 p-2.5 text-left'
+                                } ${
+                                    isActive
+                                        ? s.activeItem
+                                        : `text-slate-300 ${s.inactiveHover} border-transparent`
+                                }`}
+                            >
+                                <div
+                                    className={`flex items-center min-w-0 ${
+                                        isCollapsed ? 'gap-2.5 md:justify-center' : 'gap-2.5'
+                                    }`}
+                                >
+                                    <Icon
+                                        className={`w-4 h-4 flex-shrink-0 ${
+                                            isActive ? s.activeIcon : s.inactiveIcon
+                                        }`}
+                                    />
+                                    <div className={`min-w-0 ${isCollapsed ? 'md:hidden' : ''}`}>
+                                        <div className="font-medium leading-tight truncate">{item.title}</div>
+                                        <div className="text-[10px] opacity-75 truncate">{item.subtitle}</div>
+                                    </div>
+                                </div>
+
+                                <span
+                                    className={`text-[9px] px-1.5 py-0.5 rounded font-mono flex-shrink-0 ${
+                                        isCollapsed ? 'md:hidden' : ''
+                                    } ${isActive ? s.activeBadge : s.inactiveBadge}`}
+                                >
+                                    {item.badge}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </nav>
+
+                {/* Footer da Sidebar */}
+                <div
+                    className={`p-3 border-t text-[10px] text-slate-400 font-mono ${s.footerBorder} ${
+                        isCollapsed ? 'md:text-center' : ''
+                    }`}
+                >
+                    <div className={isCollapsed ? 'md:hidden' : ''}>SEFAZ-MT / IN RFB 1.234</div>
+                    <div className={`${s.footerHighlight} ${isCollapsed ? 'md:hidden' : ''}`}>
+                        Ambiente em Produção 2026
+                    </div>
+                    {isCollapsed && (
+                        <span className={`hidden md:inline font-bold ${s.footerHighlight}`}>MT</span>
+                    )}
+                </div>
+            </aside>
+        </>
     );
 };
