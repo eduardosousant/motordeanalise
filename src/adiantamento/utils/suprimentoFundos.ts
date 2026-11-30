@@ -76,10 +76,7 @@ export function adicionarTextoSuprimentoFundos(
     `<br><b>Texto obrigatório nos Dados Adicionais da ${tipoDoc}:</b><br>` +
     `<i>“${TEXTO_SUPRIMENTO_FUNDOS}”</i><br>`;
   const blocoTexto =
-    `
-Texto obrigatório nos Dados Adicionais da ${tipoDoc}:
-“${TEXTO_SUPRIMENTO_FUNDOS}”
-`;
+    `\nTexto obrigatório nos Dados Adicionais da ${tipoDoc}:\n“${TEXTO_SUPRIMENTO_FUNDOS}”\n`;
 
   const marcadoresHtml = [
     '<b>3. INFORMAÇÕES AO FORNECEDOR',
@@ -113,13 +110,9 @@ Texto obrigatório nos Dados Adicionais da ${tipoDoc}:
     const idx = plainComTexto.indexOf(marcadorTextoEncontrado);
     const antes = plainComTexto.slice(0, idx);
     const depois = plainComTexto.slice(idx);
-    plainComTexto = antes.trimEnd() + '
-' + blocoTexto.trim() + '
-
-' + depois;
+    plainComTexto = `${antes.trimEnd()}\n${blocoTexto.trim()}\n\n${depois}`;
   } else {
-    plainComTexto = plainText.trimEnd() + '
-' + blocoTexto;
+    plainComTexto = `${plainText.trimEnd()}\n${blocoTexto}`;
   }
 
   return { html: htmlComTexto, plainText: plainComTexto };
