@@ -1,3 +1,8 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import { CalculoFiscalResultado, FiscalFormData } from '../types/fiscal';
 import { formatarMoeda } from './formatters';
 
@@ -52,25 +57,70 @@ export function aplicarSuprimentoFundos(
   };
 }
 
+/**
+ * Insere o texto obrigatório nos Dados Adicionais exclusivamente dentro da seção
+ * de informações ao fornecedor (emissão da NF-e / NFS-e), sem duplicar caso já exista.
+ */
 export function adicionarTextoSuprimentoFundos(
   data: FiscalFormData,
   html: string,
   plainText: string
 ): { html: string; plainText: string } {
   if (!data.suprimentoFundos) return { html, plainText };
+  if (html.includes(TEXTO_SUPRIMENTO_FUNDOS) || plainText.includes(TEXTO_SUPRIMENTO_FUNDOS)) {
+    return { html, plainText };
+  }
 
+  const tipoDoc = data.tipoObjeto === 'servico' ? 'NFS-e' : 'NF-e';
   const blocoHtml =
-    '<br><b>Texto obrigatório nos Dados Adicionais da NF-e ou da NFS-e:</b><br>' +
-    `<i>“${TEXTO_SUPRIMENTO_FUNDOS}”</i><br><br>`;
-  const blocoTexto = `\nTexto obrigatório nos Dados Adicionais da NF-e ou da NFS-e:\n“${TEXTO_SUPRIMENTO_FUNDOS}”\n\n`;
+    `<br><b>Texto obrigatório nos Dados Adicionais da ${tipoDoc}:</b><br>` +
+    `<i>“${TEXTO_SUPRIMENTO_FUNDOS}”</i><br>`;
+  const blocoTexto =
+    `
+Texto obrigatório nos Dados Adicionais da ${tipoDoc}:
+“${TEXTO_SUPRIMENTO_FUNDOS}”
+`;
 
-  const htmlComTexto = html.includes('<b>4. INFORMAÇÕES AO FORNECEDOR')
-    ? html.replace('<b>4. INFORMAÇÕES AO FORNECEDOR', blocoHtml + '<b>4. INFORMAÇÕES AO FORNECEDOR')
-    : html + blocoHtml;
+  const marcadoresHtml = [
+    '<b>3. INFORMAÇÕES AO FORNECEDOR',
+    '<b>4. INFORMAÇÕES AO FORNECEDOR',
+  ];
+  const marcadoresTexto = [
+    '3. INFORMAÇÕES AO FORNECEDOR',
+    '4. INFORMAÇÕES AO FORNECEDOR',
+  ];
 
-  const plainComTexto = plainText.includes('4. INFORMAÇÕES AO FORNECEDOR')
-    ? plainText.replace('4. INFORMAÇÕES AO FORNECEDOR', blocoTexto + '4. INFORMAÇÕES AO FORNECEDOR')
-    : plainText + blocoTexto;
+  let htmlComTexto = html;
+  const marcadorHtmlEncontrado = marcadoresHtml.find((m) => htmlComTexto.includes(m));
+  if (marcadorHtmlEncontrado) {
+    const idx = htmlComTexto.indexOf(marcadorHtmlEncontrado);
+    const antes = htmlComTexto.slice(0, idx);
+    const depois = htmlComTexto.slice(idx);
+    const posUltimoBrAntes = antes.lastIndexOf('<br>');
+    if (posUltimoBrAntes !== -1) {
+      htmlComTexto =
+        antes.slice(0, posUltimoBrAntes) + blocoHtml + antes.slice(posUltimoBrAntes) + depois;
+    } else {
+      htmlComTexto = antes + blocoHtml + '<br>' + depois;
+    }
+  } else {
+    htmlComTexto = html + blocoHtml;
+  }
+
+  let plainComTexto = plainText;
+  const marcadorTextoEncontrado = marcadoresTexto.find((m) => plainComTexto.includes(m));
+  if (marcadorTextoEncontrado) {
+    const idx = plainComTexto.indexOf(marcadorTextoEncontrado);
+    const antes = plainComTexto.slice(0, idx);
+    const depois = plainComTexto.slice(idx);
+    plainComTexto = antes.trimEnd() + '
+' + blocoTexto.trim() + '
+
+' + depois;
+  } else {
+    plainComTexto = plainText.trimEnd() + '
+' + blocoTexto;
+  }
 
   return { html: htmlComTexto, plainText: plainComTexto };
 }
