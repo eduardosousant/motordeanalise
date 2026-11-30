@@ -254,6 +254,13 @@ function gerarTabelaSinteseValores(
   const custoEfetivoTotalFmt = formatarMoeda(calc.custoEfetivoTotal);
   const saldoFmt = formatarMoeda(Math.abs(calc.saldoAdiantamento));
 
+  const temCppMei = Boolean(
+    ehServico && formData.regimeTributario === 'mei' && formData.servicoSujeitoCppMei
+  );
+  const temAbatimentoBens = !ehServico && calc.totalAbatimentos > 0;
+  const temRetencao = calc.totalRetencoes > 0;
+  const mostrarValorLiquidoSeparado = temRetencao || temAbatimentoBens;
+
   const linhas: Array<{ desc: string; valor: string; obs: string }> = [
     {
       desc: 'Valor Solicitado (Adiantamento)',
@@ -267,7 +274,7 @@ function gerarTabelaSinteseValores(
     },
   ];
 
-  if (!ehServico && calc.totalAbatimentos > 0) {
+  if (temAbatimentoBens) {
     linhas.push({
       desc: 'Abatimento / Desconto de ICMS',
       valor: `- ${totalAbatimentosFmt}`,
@@ -282,22 +289,23 @@ function gerarTabelaSinteseValores(
 
   linhas.push({
     desc: 'Retenções Tributárias na Fonte',
-    valor: calc.totalRetencoes > 0 ? `- ${totalRetencoesFmt}` : 'R$ 0,00',
-    obs:
-      calc.totalRetencoes > 0
-        ? 'IRRF, INSS e/ou ISSQN retidos na fonte'
-        : formData.suprimentoFundos
-        ? 'Dispensadas (Suprimento de Fundos)'
-        : 'Sem retenções na fonte',
+    valor: temRetencao ? `- ${totalRetencoesFmt}` : 'R$ 0,00',
+    obs: temRetencao
+      ? 'IRRF, INSS e/ou ISSQN retidos na fonte'
+      : formData.suprimentoFundos
+      ? 'Dispensadas (Suprimento de Fundos)'
+      : 'Sem retenções na fonte',
   });
 
-  linhas.push({
-    desc: '<b>Valor Líquido a Pagar ao Fornecedor</b>',
-    valor: `<b>${valorLiquidoFmt}</b>`,
-    obs: 'Valor efetivo a ser pago ao fornecedor',
-  });
+  if (mostrarValorLiquidoSeparado) {
+    linhas.push({
+      desc: '<b>Valor Líquido a Pagar ao Fornecedor</b>',
+      valor: `<b>${valorLiquidoFmt}</b>`,
+      obs: 'Valor efetivo a ser pago ao fornecedor',
+    });
+  }
 
-  if (ehServico && formData.regimeTributario === 'mei' && formData.servicoSujeitoCppMei) {
+  if (temCppMei) {
     linhas.push({
       desc: 'Encargo Previdenciário Patronal (CPP 20%)',
       valor: `+ ${formatarMoeda(calc.valorCppPatronal || 0)}`,
@@ -308,7 +316,12 @@ function gerarTabelaSinteseValores(
   linhas.push({
     desc: 'Custo Efetivo Total da Despesa',
     valor: custoEfetivoTotalFmt,
-    obs: ehServico ? 'Nota + encargos/guias aplicáveis' : 'Custo real total da operação',
+    obs:
+      temRetencao || temCppMei
+        ? 'Nota + encargos/guias aplicáveis'
+        : temAbatimentoBens
+        ? 'Valor faturado após desconto de ICMS'
+        : 'Valor integral da nota (sem encargos/guias)',
   });
 
   linhas.push({
@@ -323,14 +336,21 @@ function gerarTabelaSinteseValores(
 
   const rowsHtml = linhas
     .map(
-      (l) =>
-        `<tr><td>${l.desc}</td><td style="text-align:right;white-space:nowrap;">${l.valor}</td><td>${l.obs}</td></tr>`
+      (l) => `<tr>
+<td style="padding:5px 16px 5px 4px;border-bottom:1px solid #e5e7eb;">${l.desc}</td>
+<td style="padding:5px 24px 5px 12px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap;">${l.valor}</td>
+<td style="padding:5px 4px 5px 16px;border-bottom:1px solid #e5e7eb;text-align:left;">${l.obs}</td>
+</tr>`
     )
     .join('');
 
-  return `<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;margin:8px 0;">
+  return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin:8px 0 12px 0;">
 <thead>
-<tr><th style="text-align:left;">Descrição</th><th style="text-align:right;">Valor</th><th style="text-align:left;">Observação</th></tr>
+<tr>
+<th style="padding:6px 16px 6px 4px;border-bottom:2px solid #9ca3af;text-align:left;">Descrição</th>
+<th style="padding:6px 24px 6px 12px;border-bottom:2px solid #9ca3af;text-align:right;white-space:nowrap;">Valor</th>
+<th style="padding:6px 4px 6px 16px;border-bottom:2px solid #9ca3af;text-align:left;">Observação</th>
+</tr>
 </thead>
 <tbody>
 ${rowsHtml}
