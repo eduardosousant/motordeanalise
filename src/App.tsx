@@ -25,7 +25,7 @@ import {
 import { computeClientSimulation, computeConsolidatedNotaLocal, isCombustivelMonofasico } from './lib/taxCalculations.js';
 import { isSuprimentoFundos } from './lib/suprimentoFundos.js';
 import { parseNfeXml } from './lib/nfeXmlParser.js';
-import { AlertCircle, FileCheck, CheckCircle2, FileText } from 'lucide-react';
+import { AlertCircle, FileCheck, CheckCircle2, FileText, Menu, X } from 'lucide-react';
 
 const LOCAL_STORAGE_HISTORY_KEY = 'ricms_mt_historico_analises_v1';
 
@@ -48,6 +48,7 @@ const INITIAL_OPERACAO: OperacaoComercial = {
 
 export default function App() {
     const [activeModule, setActiveModule] = useState<ActiveModule>('TRIBUTACAO_ICMS');
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [operacao, setOperacao] = useState<OperacaoComercial>(INITIAL_OPERACAO);
     const [supplierData, setSupplierData] = useState<CnpjApiResult | null>({
         cnpj: '60701190000104',
@@ -94,6 +95,11 @@ export default function App() {
         runAnalysis(INITIAL_OPERACAO);
     }, []);
 
+    const handleSelectModule = (mod: ActiveModule) => {
+        setActiveModule(mod);
+        setMobileMenuOpen(false);
+    };
+
     const saveToHistory = (
         targetOp: OperacaoComercial,
         targetSupplier: CnpjApiResult | null,
@@ -120,8 +126,8 @@ export default function App() {
                 !(item.operacao.ncm === targetOp.ncm &&
                     item.operacao.cnpj_fornecedor === targetOp.cnpj_fornecedor &&
                     item.operacao.valor_operacao === targetOp.valor_operacao &&
-                item.operacao.simples_remetente === targetOp.simples_remetente &&
-                item.operacao.finalidade_compra === targetOp.finalidade_compra &&
+                    item.operacao.simples_remetente === targetOp.simples_remetente &&
+                    item.operacao.finalidade_compra === targetOp.finalidade_compra &&
                     item.operacao.tipo_adquirente === targetOp.tipo_adquirente)
             );
             const updated = [newItem, ...filtered].slice(0, 5);
@@ -389,15 +395,47 @@ export default function App() {
     };
 
     return (
-        <div className={`min-h-screen font-sans antialiased flex flex-row transition-colors duration-300 ${getThemeWrapperClass()}`}>
-            {/* 1. Sidebar de Navegação Lateral */}
-            <Sidebar currentModule={activeModule} onSelectModule={setActiveModule} currentTheme={theme}/>
+        <div className={`min-h-screen font-sans antialiased flex flex-col md:flex-row transition-colors duration-300 ${getThemeWrapperClass()}`}>
+            {/* Barra superior compacta apenas no mobile para alternar o menu */}
+            <div className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 backdrop-blur-xs print:hidden">
+                <span className="text-xs font-semibold truncate pr-2">
+                    Auditoria & Execução Financeira MT
+                </span>
+                <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(prev => !prev)}
+                    aria-label={mobileMenuOpen ? 'Fechar menu de módulos' : 'Abrir menu de módulos'}
+                    aria-expanded={mobileMenuOpen}
+                    className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                    {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                </button>
+            </div>
+
+            {/* 1. Sidebar: drawer no mobile, fixa/lateral no desktop */}
+            {mobileMenuOpen && (
+                <div
+                    className="fixed inset-0 z-40 bg-slate-950/50 md:hidden print:hidden"
+                    onClick={() => setMobileMenuOpen(false)}
+                />
+            )}
+            <aside
+                className={`
+                    fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transform transition-transform duration-200 ease-out print:hidden
+                    md:static md:z-auto md:w-64 lg:w-72 md:max-w-none md:shrink-0 md:translate-x-0
+                    ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
+                `}
+            >
+                <Sidebar
+                    currentModule={activeModule}
+                    onSelectModule={handleSelectModule}
+                    currentTheme={theme}
+                />
+            </aside>
 
             {/* 2. Área Central de Conteúdo */}
-            <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-                {/* O Header foi removido daqui da raiz para não aparecer em todos os módulos */}
-
-                <main className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 ${activeModule === 'EMAIL_ADIANTAMENTO' ? '' : 'print:hidden'}`}>
+            <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-hidden">
+                <main className={`flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5 ${activeModule === 'EMAIL_ADIANTAMENTO' ? '' : 'print:hidden'}`}>
                     {/* Barra de Seleção de Temas */}
                     {showThemeBar && (
                         <ThemeSwitcherBar
@@ -409,7 +447,6 @@ export default function App() {
                     {/* RENDERIZAÇÃO DO MÓDULO 1: MOTOR DE TRIBUTAÇÃO ICMS (BENS) */}
                     {activeModule === 'TRIBUTACAO_ICMS' && (
                         <>
-                            {/* O Header agora é renderizado exclusivamente aqui */}
                             <Header
                                 onReset={handleReset}
                                 onPrint={handlePrint}
@@ -424,23 +461,23 @@ export default function App() {
                             />
 
                             {xmlSuccessMsg && (
-                                <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 p-3.5 rounded-xl flex items-center gap-2.5 text-xs shadow-xs">
-                                    <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-600" />
-                                    <span className="font-semibold">{xmlSuccessMsg}</span>
+                                <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 p-3.5 rounded-xl flex items-start sm:items-center gap-2.5 text-xs shadow-xs">
+                                    <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-600 mt-0.5 sm:mt-0" />
+                                    <span className="font-semibold break-words">{xmlSuccessMsg}</span>
                                 </div>
                             )}
 
                             {spreadsheetError && (
-                                <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-center gap-3 text-xs shadow-xs">
-                                    <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-600" />
-                                    <div>
+                                <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3.5 sm:p-4 rounded-xl flex items-start sm:items-center gap-3 text-xs shadow-xs">
+                                    <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-600 mt-0.5 sm:mt-0" />
+                                    <div className="min-w-0">
                                         <strong className="block font-bold">Falha ao importar planilha:</strong>
-                                        <span>{spreadsheetError}</span>
+                                        <span className="break-words">{spreadsheetError}</span>
                                     </div>
                                 </div>
                             )}
 
-                            <div className="flex flex-col gap-6">
+                            <div className="flex flex-col gap-4 sm:gap-6">
                                 <CnpjCard
                                     onSupplierLoaded={handleSupplierLoaded}
                                     onSimplesChange={handleSimplesChange}
@@ -460,11 +497,11 @@ export default function App() {
                             </div>
 
                             {error && (
-                                <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-center gap-3 text-xs shadow-xs">
-                                    <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-600" />
-                                    <div>
+                                <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3.5 sm:p-4 rounded-xl flex items-start sm:items-center gap-3 text-xs shadow-xs">
+                                    <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-600 mt-0.5 sm:mt-0" />
+                                    <div className="min-w-0">
                                         <strong className="block font-bold">Falha ao processar análise tributária:</strong>
-                                        <span>{error}</span>
+                                        <span className="break-words">{error}</span>
                                     </div>
                                 </div>
                             )}
@@ -502,11 +539,11 @@ export default function App() {
 
                     {/* RENDERIZAÇÃO DO MÓDULO 3: NOTAS DE SERVIÇOS */}
                     {activeModule === 'SERVICOS' && (
-                        <div className="bg-white p-12 rounded-xl border border-slate-200 text-center space-y-4 shadow-sm max-w-2xl mx-auto my-12">
+                        <div className="bg-white p-6 sm:p-12 rounded-xl border border-slate-200 text-center space-y-4 shadow-sm max-w-2xl mx-auto my-4 sm:my-12">
                             <div className="w-12 h-12 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl mx-auto flex items-center justify-center">
                                 <FileText className="w-6 h-6" />
                             </div>
-                            <h3 className="text-lg font-bold text-slate-800 font-serif">Módulo de Notas de Serviços em Estruturação</h3>
+                            <h3 className="text-base sm:text-lg font-bold text-slate-800 font-serif">Módulo de Notas de Serviços em Estruturação</h3>
                             <p className="text-xs text-slate-600 leading-relaxed">
                                 Este módulo processará a retenção de <strong>ISSQN Municipal</strong> (conforme local da prestação e Código Tributário de Cuiabá/MT) e a retenção ampla de tributos na fonte com base no <strong>Anexo I da IN RFB nº 1.234/2012</strong> (alíquotas de 1,20%, 2,40% e 4,80%).
                             </p>
@@ -518,7 +555,7 @@ export default function App() {
 
                     {/* RENDERIZAÇÃO DO MÓDULO 4: COMPARADOR DE ORÇAMENTOS & ART. 18-B */}
                     {activeModule === 'COMPARADOR_ORCAMENTOS' && (
-                            <ComparadorOrcamentosSection />
+                        <ComparadorOrcamentosSection />
                     )}
 
                     {activeModule === 'EMAIL_ADIANTAMENTO' && (
@@ -546,10 +583,10 @@ export default function App() {
                 )}
 
                 {/* Footer */}
-                <footer className="bg-white/80 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-xs py-5 mt-auto shadow-xs print:hidden backdrop-blur-xs">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-                        <div className="flex items-center space-x-2">
-                            <FileCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                <footer className="bg-white/80 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-xs py-4 sm:py-5 mt-auto shadow-xs print:hidden backdrop-blur-xs">
+                    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-center sm:text-left">
+                        <div className="flex items-center justify-center sm:justify-start space-x-2">
+                            <FileCheck className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                             <span className="font-semibold text-slate-800 dark:text-slate-200">
                                 Sistema Integrado de Auditoria & Execução Financeira MT
                             </span>
