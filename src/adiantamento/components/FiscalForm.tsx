@@ -511,7 +511,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                     className="mt-0.5 rounded text-blue-900 focus:ring-blue-900"
                   />
                   <span>
-                    Reter INSS de 11% sobre o valor bruto (IN RFB nº 2.110/2022).
+                    Reter 11% sobre o valor bruto (IN RFB nº 2.110/2022).
                     {formData.retemInss && (
                       <span className="block text-[11px] font-mono-tabular text-amber-700 mt-0.5 font-medium">
                         Valor a reter: {formatarMoeda(formData.valorTotal * 0.11)}
@@ -526,7 +526,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-900">
-                  ISSQN Municipal
+                  ISSQN
                 </span>
                 <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-700">
                   <input
@@ -543,7 +543,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                      Município de Competência
+                      Município
                     </label>
                     <input
                       type="text"
@@ -556,7 +556,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                      Valor do ISSQN a reter (R$)
+                      ISSQN a reter (R$)
                     </label>
                     <input
                       type="number"
@@ -630,7 +630,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
             />
             <div className="ml-2.5">
               <div className="text-xs font-semibold text-slate-900">
-                Necessita de Atualização Cadastral Prévia
+                Atualização Cadastral Prévia
               </div>
               <div className="text-[11px] text-slate-500">
                 Exigir inclusão obrigatória do CNAE antes da emissão
@@ -643,7 +643,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-medium text-slate-700">
-                Código CNAE
+                CNAE
               </label>
               <a
                 href="https://concla.ibge.gov.br/busca-online-cnae.html"
@@ -652,7 +652,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                 className="text-[11px] font-medium text-blue-900 hover:text-blue-700 flex items-center gap-1 hover:underline"
                 title="Abrir Busca Online CNAE no CONCLA / IBGE"
               >
-                <span>Consultar no IBGE</span>
+                <span>CONCLA/IBGE</span>
                 <ExternalLink className="w-3 h-3 text-blue-800" />
               </a>
             </div>
