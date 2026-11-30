@@ -25,16 +25,7 @@ import {
 import { computeClientSimulation, computeConsolidatedNotaLocal, isCombustivelMonofasico } from './lib/taxCalculations.js';
 import { isSuprimentoFundos } from './lib/suprimentoFundos.js';
 import { parseNfeXml } from './lib/nfeXmlParser.js';
-import {
-    AlertCircle,
-    FileCheck,
-    CheckCircle2,
-    FileText,
-    Menu,
-    X,
-    PanelLeftClose,
-    PanelLeftOpen
-} from 'lucide-react';
+import { AlertCircle, FileCheck, CheckCircle2, FileText, Menu } from 'lucide-react';
 
 const LOCAL_STORAGE_HISTORY_KEY = 'ricms_mt_historico_analises_v1';
 
@@ -58,7 +49,6 @@ const INITIAL_OPERACAO: OperacaoComercial = {
 export default function App() {
     const [activeModule, setActiveModule] = useState<ActiveModule>('TRIBUTACAO_ICMS');
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [operacao, setOperacao] = useState<OperacaoComercial>(INITIAL_OPERACAO);
     const [supplierData, setSupplierData] = useState<CnpjApiResult | null>({
         cnpj: '60701190000104',
@@ -104,11 +94,6 @@ export default function App() {
     useEffect(() => {
         runAnalysis(INITIAL_OPERACAO);
     }, []);
-
-    const handleSelectModule = (mod: ActiveModule) => {
-        setActiveModule(mod);
-        setMobileMenuOpen(false);
-    };
 
     const saveToHistory = (
         targetOp: OperacaoComercial,
@@ -404,74 +389,33 @@ export default function App() {
         }
     };
 
-    const asideWidthClass = sidebarCollapsed
-        ? 'md:w-16 lg:w-16 xl:w-[4.25rem]'
-        : 'md:w-56 lg:w-64 xl:w-72';
-
     return (
         <div className={`min-h-screen font-sans antialiased flex flex-col md:flex-row transition-colors duration-300 ${getThemeWrapperClass()}`}>
-            {/* Barra superior compacta apenas no mobile (< 768px) */}
+            {/* Barra superior apenas no mobile (< md) para abrir a gaveta lateral */}
             <div className="md:hidden sticky top-0 z-30 flex items-center justify-between px-3.5 py-2.5 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 backdrop-blur-xs print:hidden">
                 <span className="text-xs font-semibold truncate pr-2">
                     Auditoria & Execução Financeira MT
                 </span>
                 <button
                     type="button"
-                    onClick={() => setMobileMenuOpen(prev => !prev)}
-                    aria-label={mobileMenuOpen ? 'Fechar menu lateral' : 'Abrir menu lateral'}
-                    aria-expanded={mobileMenuOpen}
+                    onClick={() => setMobileMenuOpen(true)}
+                    aria-label="Abrir menu lateral"
                     className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
                 >
-                    {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                    <Menu className="w-5 h-5" />
                 </button>
             </div>
 
-            {/* Overlay escuro no mobile ao abrir a barra lateral */}
-            {mobileMenuOpen && (
-                <div
-                    className="fixed inset-0 z-40 bg-slate-950/50 md:hidden print:hidden"
-                    onClick={() => setMobileMenuOpen(false)}
-                />
-            )}
+            {/* 1. Sidebar com controle interno de recolher/expandir e props de gaveta no mobile */}
+            <Sidebar
+                currentModule={activeModule}
+                onSelectModule={setActiveModule}
+                currentTheme={theme}
+                mobileOpen={mobileMenuOpen}
+                onCloseMobile={() => setMobileMenuOpen(false)}
+            />
 
-            {/* 1. Barra lateral com larguras escalonadas por breakpoint e recolhível no desktop */}
-            <aside
-                className={`
-                    fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw]
-                    transition-[width,transform] duration-200 ease-out print:hidden
-                    md:sticky md:top-0 md:h-screen md:z-20 md:max-w-none md:shrink-0 md:translate-x-0 md:flex md:flex-col
-                    ${asideWidthClass}
-                    ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
-                `}
-            >
-                <div className="h-full flex flex-col min-w-0 overflow-y-auto">
-                    <Sidebar
-                        currentModule={activeModule}
-                        onSelectModule={handleSelectModule}
-                        currentTheme={theme}
-                    />
-                </div>
-
-                {/* Botão de recolher/expandir lateral em telas md+ */}
-                <button
-                    type="button"
-                    onClick={() => setSidebarCollapsed(prev => !prev)}
-                    title={sidebarCollapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-                    aria-label={sidebarCollapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-                    className="hidden md:flex items-center justify-center gap-1.5 w-full py-2 px-2 text-[11px] font-medium border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-colors"
-                >
-                    {sidebarCollapsed ? (
-                        <PanelLeftOpen className="w-4 h-4 shrink-0" />
-                    ) : (
-                        <>
-                            <PanelLeftClose className="w-4 h-4 shrink-0" />
-                            <span className="truncate">Recolher menu</span>
-                        </>
-                    )}
-                </button>
-            </aside>
-
-            {/* 2. Área Central de Conteúdo com largura fluida e prevenção de estouro horizontal */}
+            {/* 2. Área Central de Conteúdo */}
             <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-clip">
                 <main
                     className={`
