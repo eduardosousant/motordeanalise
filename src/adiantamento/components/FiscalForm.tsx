@@ -118,7 +118,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-xs font-semibold text-slate-700">
-                Valor Solicitado pelo Responsável (R$)
+                Valor Solicitado (R$)
               </label>
               <span className="text-[10px] font-semibold text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/60">
                 Adiantamento Solicitado
@@ -136,9 +136,6 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
               }}
               className="w-full px-3.5 py-2 text-xs font-mono-tabular font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-shadow bg-white"
             />
-            <p className="text-[11px] text-slate-500 mt-1">
-              Recurso total concedido do qual serão deduzidos todos os custos (líquido ao fornecedor + guias tributárias + encargos).
-            </p>
           </div>
         </div>
       </div>
@@ -175,10 +172,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                 />
                 <div className="ml-2.5">
                   <div className="text-xs font-semibold text-slate-900">
-                    Prestação de Serviços (Emissão de NFS-e)
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    Incidência de ISSQN, regras de INSS e LC 116/2003
+                    Prestação de Serviços (NFS-e)
                   </div>
                 </div>
               </label>
@@ -199,10 +193,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                 />
                 <div className="ml-2.5">
                   <div className="text-xs font-semibold text-slate-900">
-                    Fornecimento de Bens / Mercadorias (NF-e mod. 55)
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    Incidência de ICMS estadual e regras de Substituição Tributária
+                    Fornecimento de Bens / Mercadorias (NF-e)
                   </div>
                 </div>
               </label>
