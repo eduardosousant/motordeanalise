@@ -154,27 +154,27 @@ function gerarOrientacoesSimples(
   const valorPagar = temRetencao ? valorLiquidoFmt : valorFaturadoFmt;
   const issAApurar = ehServico && formData.retemIss && !calc.retemIssEfetivo;
 
-  // Descreve cada guia conforme o fluxo operacional da Gerência
+  // Descreve cada guia conforme o fluxo operacional da Gerência (sem parênteses aninhados)
   const descreverGuias = (): string => {
     const partes: string[] = [];
     if (calc.retemIrrfEfetivo) {
       partes.push(
-        `IRRF de <b>${formatarMoeda(calc.valorIrrfApurado)}</b> (a guia <b>acompanha este parecer</b> — basta pagar e enviar o comprovante à Gerência de Execução Financeira)`
+        `<b>IRRF de ${formatarMoeda(calc.valorIrrfApurado)}</b> — a guia acompanha este parecer; basta pagar e enviar o comprovante à Gerência de Execução Financeira`
       );
     }
     if (calc.retemInssEfetivo) {
       partes.push(
-        `INSS de <b>${formatarMoeda(calc.valorInss)}</b> (solicite o DARF pelo e-mail <code>gerenciafinanceira@detran.mt.gov.br</code>, assunto "DARF INSS ADIANTAMENTO", e efetue o pagamento)`
+        `<b>INSS de ${formatarMoeda(calc.valorInss)}</b> — solicite o DARF pelo e-mail <code>gerenciafinanceira@detran.mt.gov.br</code> (assunto "DARF INSS ADIANTAMENTO") e efetue o pagamento`
       );
     }
     if (calc.retemIssEfetivo) {
       partes.push(
-        `ISSQN de <b>${formatarMoeda(calc.valorIss)}</b> (solicite e pague a DAM na Prefeitura de <b>${municipioSafe}</b> e envie o comprovante)`
+        `<b>ISSQN de ${formatarMoeda(calc.valorIss)}</b> — solicite e pague a DAM na Prefeitura de <b>${municipioSafe}</b> e envie o comprovante`
       );
     }
     if (issAApurar) {
       partes.push(
-        `ISSQN a apurar (retenção na fonte pela Prefeitura de <b>${municipioSafe}</b>, conforme alíquota municipal aplicada sobre a nota)`
+        `<b>ISSQN a apurar</b> — retenção na fonte pela Prefeitura de <b>${municipioSafe}</b>, conforme alíquota municipal aplicada sobre a nota`
       );
     }
     return partes.join('; ');
@@ -203,7 +203,7 @@ function gerarOrientacoesSimples(
       return `${introSessao}O valor de <b>${valorSolicitadoFmt} É SUFICIENTE</b> para cobrir todos os custos ${fraseCustos}.<br><br>
 <b>1)</b> ${fraseObjeto}<br>
 <b>2)</b> <b>Pague o valor exato da nota:</b> o fornecedor deve aplicar o desconto obrigatório de ICMS de <b>${formatarMoeda(calc.totalAbatimentos)}</b>, faturando a NF-e por <b>${valorFaturadoFmt}</b> (não há emissão nem pagamento de DAR de ICMS).${
-        temRetencao ? ` Há ainda retenção de ${descreverGuias()}.` : ''
+        temRetencao ? ` Recolha ainda ${descreverGuias()}.` : ''
       } Pague ao fornecedor exatamente <b>${valorPagar}</b>.<br>
 <b>3)</b> <b>Trate o saldo do adiantamento:</b> ${
         calc.saldoAdiantamento > 0
@@ -218,7 +218,7 @@ function gerarOrientacoesSimples(
 <b>1)</b> ${fraseObjeto}<br>
 <b>2)</b> <b>Proceda ao pagamento e às guias:</b> pague ao fornecedor ${
       temRetencao
-        ? `o valor líquido de <b>${valorLiquidoFmt}</b> (a nota sofre retenção na fonte; recolha ${descreverGuias()})`
+        ? `o valor líquido de <b>${valorLiquidoFmt}</b> (a nota sofre retenção na fonte) e recolha ${descreverGuias()}`
         : issAApurar
         ? `<b>até ${valorLiquidoFmt}</b> — como o ISS municipal ainda está a apurar, será descontado o ISS retido na fonte pela Prefeitura de <b>${municipioSafe}</b>`
         : `o valor integral de <b>${valorLiquidoFmt}</b> (sem retenções nem guias a recolher)`
@@ -238,7 +238,8 @@ A operação custa mais do que o solicitado (falta um valor de <b>${deficitFmt}<
 }
 
 /**
- * Monta a tabela HTML limpa de Síntese dos Valores para a Seção 2.
+ * Monta a tabela HTML limpa de Síntese dos Valores para a Seção 2,
+ * com respiro visual entre colunas e omissão de linhas redundantes quando não há retenção/abatimento.
  */
 function gerarTabelaSinteseValores(
   formData: FiscalFormData,
@@ -337,7 +338,7 @@ function gerarTabelaSinteseValores(
   const rowsHtml = linhas
     .map(
       (l) => `<tr>
-<td style="padding:5px 16px 5px 4px;border-bottom:1px solid #e5e7eb;">${l.desc}</td>
+<td style="padding:5px 16px 5px 4px;border-bottom:1px solid #e5e7eb;text-align:left;">${l.desc}</td>
 <td style="padding:5px 24px 5px 12px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap;">${l.valor}</td>
 <td style="padding:5px 4px 5px 16px;border-bottom:1px solid #e5e7eb;text-align:left;">${l.obs}</td>
 </tr>`
@@ -471,6 +472,36 @@ export function gerarTextoDespacho(
     irrfExplicacaoResponsavel = `• <b>IRRF:</b> Retenção dispensada (valor apurado inferior ao teto de R$ 10,00).`;
   }
 
+  // Texto obrigatório nos Dados Adicionais (exclusivo da Seção 3 — Fornecedor)
+  const construirBlocoDadosAdicionais = (): string => {
+    const trechos: string[] = [];
+
+    if (formData.regimeTributario === 'simples') {
+      trechos.push(
+        'DOCUMENTO EMITIDO POR EMPRESA OPTANTE PELO SIMPLES NACIONAL. NÃO GERA DIREITO A CRÉDITO FISCAL DE IPI. DISPENSADA A RETENÇÃO NA FONTE DE IRRF, CSLL, PIS E COFINS, NOS TERMOS DO ART. 4º, INCISO XI DA INSTRUÇÃO NORMATIVA RFB Nº 1.234/2012 E DO ART. 13 DA LEI COMPLEMENTAR Nº 123/2006.'
+      );
+    } else if (formData.regimeTributario === 'mei') {
+      trechos.push(
+        'DOCUMENTO EMITIDO POR MICROEMPREENDEDOR INDIVIDUAL (MEI), OPTANTE PELO SIMEI NOS TERMOS DA LEI COMPLEMENTAR Nº 123/2006. DISPENSADA A RETENÇÃO NA FONTE DE IRRF, CSLL, PIS E COFINS (ART. 4º, INCISO XI, DA IN RFB Nº 1.234/2012).'
+      );
+    } else if (formData.suprimentoFundos) {
+      trechos.push(
+        'Aquisição realizada por meio de Suprimento de Fundos. Dispensada a retenção na fonte do Imposto de Renda (IRRF) e das contribuições sociais (CSLL, PIS/Pasep e Cofins), nos termos do art. 4º, inciso XXI, da Instrução Normativa RFB nº 1.234/2012, c/c arts. 45 a 47 do Decreto nº 93.872/1986.'
+      );
+    }
+
+    if (!ehServico && !formData.possuiSt && formData.valorDescontoIcms > 0 && formData.regimeTributario === 'lucro') {
+      trechos.push(
+        'Desconto de ICMS aplicado nos termos do Convênio ICMS nº 26/2003 c/c Convênio ICMS nº 73/2004 e RICMS-MT, sem recolhimento de DAR pelo adquirente.'
+      );
+    }
+
+    if (trechos.length === 0) return '';
+
+    const tipoDoc = ehServico ? 'NFS-e' : 'NF-e';
+    return `<br><b>Texto obrigatório nos Dados Adicionais da ${tipoDoc}:</b><br><i>"${trechos.join(' ')}"</i><br>`;
+  };
+
   let htmlResult = '';
 
   if (ehServico) {
@@ -520,11 +551,12 @@ export function gerarTextoDespacho(
       issNota = 'Emitir NFS-e com incidência normal ou devida no município sede da empresa.';
     }
 
-    // Explicação movida para a Seção 3 (dialoga diretamente com o fornecedor)
     const explicacaoRetencoesFornecedorServicos =
       calc.totalDeducoes > 0
         ? `<br><i>Nota sobre retenções: o valor líquido repassado é inferior ao valor bruto da NFS-e porque a Autarquia atua como substituta tributária por força de lei, recolhendo os tributos retidos diretamente aos cofres públicos em nome do prestador (quitação tributária, não desconto comercial).</i><br>`
         : '';
+
+    const blocoDadosAdicionais = construirBlocoDadosAdicionais();
 
     htmlResult = `Prezados,<br><br>
 ${INTRODUCAO_PARECER}<br><br>
@@ -536,7 +568,7 @@ ${analiseCustosResp}${alertaCnaeResponsavel}<br>
 ${irrfExplicacaoResponsavel}<br>
 ${prevExplicacaoResponsavel}<br>
 ${issExplicacaoResponsavel}<br><br>
-<b>3. ORIENTAÇÕES PARA EMISSÃO DA NFS-e (ENVIO AO FORNECEDOR)</b><br><br>
+<b>3. INFORMAÇÕES AO FORNECEDOR (EMISSÃO DA NFS-e)</b><br><br>
 • ${alertaCnaeFornecedor}<br>
 • <b>Tipo de Nota e Natureza:</b> Prestação de Serviços — Emissão obrigatória de <b>NFS-e</b>.<br>
 • <b>Regime Tributário Declarado:</b> <b>${regimeNome}</b><br>
@@ -544,23 +576,20 @@ ${issExplicacaoResponsavel}<br><br>
 • <b>Valor Bruto da NFS-e:</b> <b>${valorFormatado}</b> | <b>Valor Líquido a Receber:</b> <b>${valorLiquidoFmt}</b><br>
 • ${prevExplicacaoFornecedor} ${prevNota}<br>
 • ${issExplicacaoFornecedor} ${issNota}<br>
-• ${irrfExplicacaoFornecedor} ${irrfNota}${explicacaoRetencoesFornecedorServicos}<br>
+• ${irrfExplicacaoFornecedor} ${irrfNota}${explicacaoRetencoesFornecedorServicos}${blocoDadosAdicionais}<br>
 ${gerarFundamentacaoLegal(formData, calc)}${FECHO_RESSALVA}<br><br>Qualquer dúvida, permaneço à disposição.<br><br>
 Atenciosamente,`;
   } else {
     // Fornecimento de Bens / Mercadorias
     let textoTribFornecedor = '';
     let textoTribResponsavel = '';
-    let textoDadosAdicionaisNfe = '';
 
     if (formData.regimeTributario === 'simples') {
       textoTribFornecedor = `<b>Regime Simples Nacional:</b> não destacar ICMS próprio nem reter tributos na fonte.`;
       textoTribResponsavel = `• <b>Tributação:</b> Simples Nacional (sem retenções federais ou destaque de ICMS próprio).`;
-      textoDadosAdicionaisNfe = `<i>"DOCUMENTO EMITIDO POR EMPRESA OPTANTE PELO SIMPLES NACIONAL. NÃO GERA DIREITO A CRÉDITO FISCAL DE IPI. DISPENSADA A RETENÇÃO NA FONTE DE IRRF, CSLL, PIS E COFINS, NOS TERMOS DO ART. 4º, INCISO XI DA INSTRUÇÃO NORMATIVA RFB Nº 1.234/2012 E DO ART. 13 DA LEI COMPLEMENTAR Nº 123/2006."</i>`;
     } else if (formData.regimeTributario === 'mei') {
       textoTribFornecedor = `<b>Regime MEI:</b> não destacar ICMS nem retenções federais.`;
       textoTribResponsavel = `• <b>Tributação:</b> MEI (sem retenções federais).`;
-      textoDadosAdicionaisNfe = `<i>"DOCUMENTO EMITIDO POR MICROEMPREENDEDOR INDIVIDUAL (MEI), OPTANTE PELO SIMEI NOS TERMOS DA LEI COMPLEMENTAR Nº 123/2006. DISPENSADA A RETENÇÃO NA FONTE DE IRRF, CSLL, PIS E COFINS (ART. 4º, INCISO XI, DA IN RFB Nº 1.234/2012)."</i>`;
     } else {
       if (formData.possuiSt) {
         textoTribFornecedor = `<b>ICMS:</b> Operação com Substituição Tributária (ST). Não aplicar desconto de desoneração.`;
@@ -572,23 +601,8 @@ Atenciosamente,`;
         textoTribFornecedor = `<b>ICMS:</b> Tributação normal (sem ST). Verificar se há benefício de desoneração aplicável.`;
         textoTribResponsavel = `• <b>ICMS:</b> Tributação normal (sem ST).`;
       }
-
-      if (formData.suprimentoFundos) {
-        const trechosAdicionais = [
-          'Aquisição realizada por meio de Suprimento de Fundos. Dispensada a retenção na fonte do Imposto de Renda (IRRF) e das contribuições sociais (CSLL, PIS/Pasep e Cofins), nos termos do art. 4º, inciso XXI, da Instrução Normativa RFB nº 1.234/2012, c/c arts. 45 a 47 do Decreto nº 93.872/1986.',
-        ];
-        if (!formData.possuiSt && formData.valorDescontoIcms > 0) {
-          trechosAdicionais.push(
-            'Desconto de ICMS aplicado nos termos do Convênio ICMS nº 26/2003 c/c Convênio ICMS nº 73/2004 e RICMS-MT, sem recolhimento de DAR pelo adquirente.'
-          );
-        }
-        textoDadosAdicionaisNfe = `<i>"${trechosAdicionais.join(' ')}"</i>`;
-      } else if (!formData.possuiSt && formData.valorDescontoIcms > 0) {
-        textoDadosAdicionaisNfe = `<i>"Desconto de ICMS aplicado nos termos do Convênio ICMS nº 26/2003 c/c Convênio ICMS nº 73/2004 e RICMS-MT, sem recolhimento de DAR pelo adquirente."</i>`;
-      }
     }
 
-    // Explicação movida para a Seção 3 (dialoga diretamente com o fornecedor)
     const explicacaoRetencoesFornecedorBens =
       calc.totalDeducoes > 0
         ? formData.suprimentoFundos
@@ -596,9 +610,7 @@ Atenciosamente,`;
           : `<br><i>Nota sobre valores: o valor líquido repassado pode contemplar abatimento direto de ICMS (desoneração, sem emissão de DAR) e/ou retenção de IRRF na fonte recolhida pela Autarquia em nome do fornecedor.</i><br>`
         : '';
 
-    const blocoDadosAdicionais = textoDadosAdicionaisNfe
-      ? `<br><b>Texto obrigatório nos Dados Adicionais da NF-e:</b><br>${textoDadosAdicionaisNfe}<br>`
-      : '';
+    const blocoDadosAdicionais = construirBlocoDadosAdicionais();
 
     const destaqueValorFaturadoNfe =
       calc.totalAbatimentos > 0
@@ -613,10 +625,8 @@ ${gerarOrientacoesSimples(formData, calc)}<b>2. MEMÓRIA DE CÁLCULO E ANÁLISE 
 ${gerarTabelaSinteseValores(formData, calc)}<b>Parecer Técnico</b><br>
 ${analiseCustosResp}${alertaCnaeResponsavel}<br>
 ${textoTribResponsavel}<br>
-${irrfExplicacaoResponsavel}${
-      !ehServico ? ' Operação de fornecimento de mercadorias não sofre incidência de ISSQN nem retenção de INSS.' : ''
-    }<br><br>
-<b>3. ORIENTAÇÕES PARA EMISSÃO DA NF-e (ENVIO AO FORNECEDOR)</b><br><br>
+${irrfExplicacaoResponsavel} Operação de fornecimento de mercadorias não sofre incidência de ISSQN nem retenção de INSS.<br><br>
+<b>3. INFORMAÇÕES AO FORNECEDOR (EMISSÃO DA NF-e)</b><br><br>
 • ${alertaCnaeFornecedor}<br>
 • <b>Tipo de Nota e Natureza:</b> Fornecimento de Bens / Mercadorias — Emissão obrigatória de <b>NF-e (modelo 55)</b> com discriminação de item, marca, modelo, quantidade, valor unitário e código NCM.<br>
 • <b>Regime Tributário:</b> <b>${regimeNome}</b><br>
