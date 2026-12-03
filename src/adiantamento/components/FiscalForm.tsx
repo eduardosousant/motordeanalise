@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
   FiscalFormData,
   TipoObjeto,
@@ -12,6 +12,8 @@ import {
   MetodoIrrf,
 } from '../types/fiscal';
 import { formatarCNPJ, formatarMoeda } from '../utils/formatters';
+import { validarCNPJ } from '../../utils/formatters';
+import { consultarCNPJ } from '../../services/api';
 import {
   Building2,
   FileCheck2,
@@ -39,6 +41,52 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
   const ehServico = formData.tipoObjeto === 'servico';
   const ehLucro = formData.regimeTributario === 'lucro';
   const ehMei = formData.regimeTributario === 'mei';
+  const cnpjLookupId = useRef(0);
+  const [consultandoCnpj, setConsultandoCnpj] = useState(false);
+  const [erroConsultaCnpj, setErroConsultaCnpj] = useState('');
+
+  const handleCnpjChange = (value: string) => {
+    const cnpj = formatarCNPJ(value);
+    const digits = cnpj.replace(/\D/g, '');
+    const lookupId = ++cnpjLookupId.current;
+
+    onChange({ cnpj });
+    setConsultandoCnpj(false);
+    setErroConsultaCnpj('');
+
+    if (digits.length !== 14) return;
+    if (!validarCNPJ(digits)) {
+      setErroConsultaCnpj('CNPJ inválido. Confira os dígitos informados.');
+      return;
+    }
+
+    setConsultandoCnpj(true);
+    consultarCNPJ(digits)
+      .then(result => {
+        if (lookupId !== cnpjLookupId.current) return;
+        if (!result?.razaoSocial) {
+          setErroConsultaCnpj('Não foi possível obter a razão social deste CNPJ.');
+          return;
+        }
+        onChange({ fornecedor: result.razaoSocial });
+      })
+      .catch(error => {
+        if (lookupId !== cnpjLookupId.current) return;
+        setErroConsultaCnpj(
+          error instanceof Error ? error.message : 'Falha ao consultar o CNPJ.',
+        );
+      })
+      .finally(() => {
+        if (lookupId === cnpjLookupId.current) setConsultandoCnpj(false);
+      });
+  };
+
+  const handleFornecedorChange = (value: string) => {
+    cnpjLookupId.current += 1;
+    setConsultandoCnpj(false);
+    setErroConsultaCnpj('');
+    onChange({ fornecedor: value });
+  };
 
   // Pré-visualização do IRRF calculado
   const previewIrrf =
@@ -80,7 +128,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
               type="text"
               placeholder="Ex: Tech Soluções e Informática Ltda"
               value={formData.fornecedor}
-              onChange={(e) => onChange({ fornecedor: e.target.value })}
+              onChange={(e) => handleFornecedorChange(e.target.value)}
               className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-shadow bg-white"
             />
           </div>
@@ -94,10 +142,18 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
               type="text"
               placeholder="00.000.000/0000-00"
               value={formData.cnpj}
-              onChange={(e) => onChange({ cnpj: formatarCNPJ(e.target.value) })}
+              onChange={(e) => handleCnpjChange(e.target.value)}
               maxLength={18}
               className="w-full px-3.5 py-2 text-xs font-mono-tabular border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-shadow bg-white"
             />
+            {(consultandoCnpj || erroConsultaCnpj) && (
+              <p
+                aria-live="polite"
+                className={`mt-1 text-[10px] ${erroConsultaCnpj ? 'text-rose-600' : 'text-slate-500'}`}
+              >
+                {consultandoCnpj ? 'Consultando CNPJ...' : erroConsultaCnpj}
+              </p>
+            )}
           </div>
 
           {/* Linha 2 - Campo 1: Servidor Responsável */}
