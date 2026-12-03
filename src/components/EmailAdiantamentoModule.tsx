@@ -205,14 +205,6 @@ export const EmailAdiantamentoModule: React.FC = () => {
           </div>
         </div>
       </div>
-      <footer className="no-print bg-white border-t border-slate-200 py-4 mt-8 w-full">
-        <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>Autarquia Estadual · Sistema de Orientação de Faturamento e Despachos</span>
-          <div className="flex items-center gap-4">
-            <span>IN RFB nº 1.234/2012</span><span>·</span><span>IN RFB nº 2.145/2023</span><span>·</span><span>LC nº 123/2006</span>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 };

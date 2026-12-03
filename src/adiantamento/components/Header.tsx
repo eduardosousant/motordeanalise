@@ -41,8 +41,6 @@ export const Header: React.FC<HeaderProps> = ({ onGerarClick, onPrintClick, hasD
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
                 title="Imprimir ou Salvar em PDF"
               >
-                <Printer className="w-3.5 h-3.5 text-slate-600" />
-                <span>Imprimir / PDF</span>
               </button>
             )}
             <button

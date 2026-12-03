@@ -159,7 +159,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
           {/* Linha 2 - Campo 1: Servidor Responsável */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Servidor Responsável (Fiscal / Gestor)
+              Servidor Responsável
             </label>
             <input
               type="text"
@@ -177,7 +177,7 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                 Valor Solicitado (R$)
               </label>
               <span className="text-[10px] font-semibold text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/60">
-                Adiantamento Solicitado
+                Adiantamento
               </span>
             </div>
             <input

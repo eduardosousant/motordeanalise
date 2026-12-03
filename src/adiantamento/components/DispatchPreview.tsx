@@ -148,28 +148,18 @@ export const DispatchPreview: React.FC<DispatchPreviewProps> = ({
             <span>
               {copiedType === 'word'
                 ? 'Copiado para o Word!'
-                : 'Copiar para o Word (Ctrl+V)'}
+                : 'Copiar'}
             </span>
           </button>
 
           {/* Botão DOCX */}
-          <button
-            type="button"
-            onClick={handleDownloadDocx}
-            disabled={isExportingDocx}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 active:scale-[0.98] rounded-lg transition-all shadow-xs disabled:opacity-50"
-            title="Gera um arquivo .docx compatível com Microsoft Word e LibreOffice"
-          >
-            <Download className="w-3.5 h-3.5 text-blue-900" />
-            <span>{isExportingDocx ? 'Gerando .docx...' : 'Baixar Word (.docx)'}</span>
-          </button>
 
           {/* Botão Texto Puro */}
           <button
             type="button"
             onClick={handleCopiarTextoPuro}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition-all shadow-xs"
-            title="Copia o texto sem formatação HTML"
+            title="Texto sem formatação"
           >
             <Copy className="w-3.5 h-3.5 text-slate-400" />
             <span>{copiedType === 'plain' ? 'Texto copiado!' : 'Copiar Texto Puro'}</span>
@@ -185,32 +175,9 @@ export const DispatchPreview: React.FC<DispatchPreviewProps> = ({
             title="Visualizar e imprimir formato oficial A4"
           >
             <Printer className="w-3.5 h-3.5 text-slate-600" />
-            <span>Imprimir / PDF</span>
+            <span>PDF</span>
           </button>
 
-          {/* Salvar na Sessão */}
-          <button
-            type="button"
-            onClick={onSaveSession}
-            disabled={isSaved}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-lg transition-all ${
-              isSaved
-                ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
-                : 'text-slate-700 bg-white hover:bg-slate-100 border border-slate-200'
-            }`}
-          >
-            {isSaved ? (
-              <>
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Salvo na Sessão</span>
-              </>
-            ) : (
-              <>
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-900" />
-                <span>Guardar na Sessão</span>
-              </>
-            )}
-          </button>
         </div>
       </div>
 
@@ -226,7 +193,7 @@ export const DispatchPreview: React.FC<DispatchPreviewProps> = ({
       )}
 
       {/* Visualização do Conteúdo */}
-      <div className="p-5 sm:p-7 max-h-[720px] min-h-[460px] overflow-y-auto bg-white font-sans text-slate-900 leading-relaxed despacho-paper w-full">
+      <div className="p-5 sm:p-7 max-h-[1180px] min-h-[460px] overflow-y-auto bg-white font-sans text-slate-900 leading-relaxed despacho-paper w-full">
         {viewMode === 'preview' ? (
           <div
             className="prose prose-sm max-w-none text-slate-900 leading-relaxed space-y-1 select-text"
@@ -250,14 +217,6 @@ export const DispatchPreview: React.FC<DispatchPreviewProps> = ({
       </div>
 
       {/* Rodapé Informativo */}
-      <div className="no-print bg-slate-50 border-t border-slate-200 px-4 py-2.5 sm:px-5 flex flex-wrap items-center justify-between text-[11px] text-slate-500">
-        <div>
-          <span>Regras vigentes: IN RFB nº 1.234/2012 · IN 2.145/2023 · LC 123/2006 · LC 116/2003</span>
-        </div>
-        <div>
-          <span>Ao colar no Word com <b>Ctrl+V</b>, negritos e itálicos permanecem nativos.</span>
-        </div>
-      </div>
     </div>
   );
 };
