@@ -104,6 +104,28 @@ function isTrue(...values: unknown[]): boolean {
   );
 }
 
+function isActiveTaxOption(value: unknown): boolean {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return isTrue(value);
+  }
+
+  const option = asRecord(value);
+  const explicitStatus = option.optante ?? option.optant;
+  if (explicitStatus !== undefined) return isTrue(explicitStatus);
+
+  const startDate = firstString(option.data_opcao);
+  if (!startDate) return false;
+
+  const exclusionDate = firstString(option.data_exclusao);
+  if (!exclusionDate) return true;
+
+  const startTimestamp = Date.parse(startDate);
+  const exclusionTimestamp = Date.parse(exclusionDate);
+  return Number.isFinite(startTimestamp) &&
+    Number.isFinite(exclusionTimestamp) &&
+    startTimestamp > exclusionTimestamp;
+}
+
 function normalizeCnae(value: unknown): string | undefined {
   const cnae = firstString(value)?.replace(/\D/g, '');
   return cnae || undefined;
@@ -199,14 +221,14 @@ async function fetchJson(
 }
 
 function dataForBrasilApi(data: JsonRecord, cnpj: string): CnpjApiResult {
-  const isSimei = isTrue(data.opcao_pelo_mei, data.opcao_mei);
+  const isSimei = isActiveTaxOption(data.opcao_pelo_mei ?? data.opcao_mei);
   return buildResult('BRASIL_API', cnpj, {
     cnpj: data.cnpj,
     razaoSocial: data.razao_social,
     nomeFantasia: data.nome_fantasia,
     porte: data.porte,
     isSimei,
-    isSimples: isTrue(data.opcao_pelo_simples, data.opcao_simples),
+    isSimples: isActiveTaxOption(data.opcao_pelo_simples ?? data.opcao_simples),
     uf: data.uf,
     municipio: data.municipio,
     cnaeCodigo: data.cnae_fiscal,
@@ -266,8 +288,23 @@ function dataForCnpja(data: JsonRecord, cnpj: string): CnpjApiResult {
   const mainActivity = asRecord(data.mainActivity ?? data.main_activity);
   const size = asRecord(company.size ?? data.size);
   const status = asRecord(data.status);
-  const simples = asRecord(data.simples);
-  const simei = asRecord(data.simei);
+  const simplesValue = company.simples ?? data.simples;
+  const simeiValue = company.simei ?? data.simei;
+  const simples = asRecord(simplesValue);
+  const simei = asRecord(simeiValue);
+  const taxRegime = asRecord(company.taxRegime ?? data.taxRegime);
+  const regimeCode = firstString(getPath(taxRegime, 'type', 'code'))?.toUpperCase();
+  const hasTaxRegime = [
+    simples.optant,
+    simples.optante,
+    simei.optant,
+    simei.optante,
+    regimeCode,
+  ].some(value => value !== undefined && value !== null);
+
+  if (!hasTaxRegime) {
+    throw new ProviderFailure('CNPJA', 'unavailable', 'CNPJ Já não retornou os dados do regime tributário.');
+  }
 
   return buildResult('CNPJA', cnpj, {
     cnpj: data.taxId ?? data.cnpj,
@@ -279,8 +316,9 @@ function dataForCnpja(data: JsonRecord, cnpj: string): CnpjApiResult {
       simei.optante,
       getPath(data, 'simples', 'optante_simei'),
       data.opcao_pelo_mei,
-    ),
-    isSimples: isTrue(simples.optant, simples.optante, data.opcao_pelo_simples),
+    ) || regimeCode === 'SIMPLES_NACIONAL_SIMEI',
+    isSimples: isTrue(simples.optant, simples.optante, data.opcao_pelo_simples) ||
+      ['SIMPLES_NACIONAL', 'SIMPLES_NACIONAL_HYBRID', 'SIMPLES_NACIONAL_SIMEI'].includes(regimeCode || ''),
     uf: address.state ?? data.uf,
     municipio: address.city ?? data.municipio,
     cnaeCodigo: mainActivity.id ?? mainActivity.code ?? data.cnae_fiscal,
