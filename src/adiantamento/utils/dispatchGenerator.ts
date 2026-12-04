@@ -243,7 +243,6 @@ export function gerarTextoDespacho(
       : 'Lucro Real ou Presumido';
 
   const valorFormatado = formatarMoeda(calc.valorBruto);
-  const valorSolicitadoFmt = formatarMoeda(calc.valorSolicitado);
   const totalAbatimentosFmt = formatarMoeda(calc.totalAbatimentos);
   const totalRetencoesFmt = formatarMoeda(calc.totalRetencoes);
   const valorFaturadoFmt = formatarMoeda(calc.valorFaturadoAposAbatimento);
@@ -260,12 +259,10 @@ export function gerarTextoDespacho(
 
   // Cabeçalho de identificação
   let cabecalhoId = '';
-  if (formData.fornecedor || formData.cnpj || formData.responsavel) {
+  if (formData.fornecedor || formData.cnpj) {
     const linhas = [];
     linhas.push(`• <b>Fornecedor:</b> ${formData.fornecedor ? escaparHtml(formData.fornecedor) : 'Não informado'}`);
     linhas.push(`• <b>CNPJ:</b> ${formData.cnpj ? escaparHtml(formData.cnpj) : 'Não informado'}`);
-    linhas.push(`• <b>Servidor Responsável:</b> ${formData.responsavel ? escaparHtml(formData.responsavel) : 'Não informado'}`);
-    linhas.push(`• <b>Valor informado para adiantamento (referência):</b> <b>${valorSolicitadoFmt}</b>`);
     cabecalhoId = linhas.join('<br>') + '<br><br>';
   }
 

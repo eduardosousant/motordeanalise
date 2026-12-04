@@ -92,11 +92,6 @@ export const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({ ca
         )}
       </div>
 
-      <div className="text-xs text-slate-500 flex items-center gap-1.5">
-        <Wallet className="w-3.5 h-3.5" />
-        Valor informado para adiantamento (referência): {formatarMoeda(calculo.valorSolicitado)}
-      </div>
-
       {/* Detalhamento separado: Abatimentos x Retenções */}
       {(calculo.abatimentosDetalhados.length > 0 || calculo.retencoesDetalhadas.length > 0) && (
         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">

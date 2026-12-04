@@ -7,8 +7,6 @@ import { gerarTextoDespacho } from './dispatchGenerator.js';
 const formDataBase: FiscalFormData = {
   fornecedor: 'Fornecedor de teste',
   cnpj: '12.345.678/0001-90',
-  responsavel: 'Responsável de teste',
-  valorSolicitado: 100,
   tipoObjeto: 'servico',
   regimeTributario: 'mei',
   valorTotal: 1000,
@@ -42,6 +40,7 @@ test('despacho mostra CPP separada das retenções e não avalia saldo do adiant
   assert.match(texto, /valor líquido a pagar ao fornecedor/i);
   assert.match(texto, /Não avalia a suficiência do valor informado para adiantamento/);
   assert.doesNotMatch(texto, /NÃO É SUFICIENTE|É SUFICIENTE|Saldo do Adiantamento/);
+  assert.doesNotMatch(texto, /Servidor Responsável|Valor informado para adiantamento|Valor Solicitado/);
 });
 
 test('despacho discrimina retenção e líquido a pagar sem incluir conclusão sobre adiantamento', () => {

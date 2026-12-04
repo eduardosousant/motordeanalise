@@ -18,10 +18,7 @@ export const PRESETS_DESPACHO: PresetModel[] = [
     data: {
       fornecedor: 'Tech Soluções e Informática Ltda',
       cnpj: '12.345.678/0001-90',
-      responsavel: 'Carlos Eduardo Mendes (Gestor de Contrato)',
       processo: 'AUT-2026/04812',
-      custoEstimado: 2500.0,
-      valorSolicitado: 3000.0,
       tipoObjeto: 'servico',
       regimeTributario: 'simples',
       valorTotal: 2860.0,
@@ -48,10 +45,7 @@ export const PRESETS_DESPACHO: PresetModel[] = [
     data: {
       fornecedor: 'Engenharia & Obras Centro-Oeste S/A',
       cnpj: '98.765.432/0001-11',
-      responsavel: 'Mariana Silveira (Fiscal Técnico)',
       processo: 'AUT-2026/09214',
-      custoEstimado: 12000.0,
-      valorSolicitado: 12500.0,
       tipoObjeto: 'servico',
       regimeTributario: 'lucro',
       valorTotal: 11500.0,
@@ -78,10 +72,7 @@ export const PRESETS_DESPACHO: PresetModel[] = [
     data: {
       fornecedor: 'Brasil Servidores e Hardwares Ltda',
       cnpj: '33.111.222/0001-55',
-      responsavel: 'Lucas Fontes (Comissão de Recebimento)',
       processo: 'AUT-2026/01150',
-      custoEstimado: 18000.0,
-      valorSolicitado: 18500.0,
       tipoObjeto: 'bens',
       regimeTributario: 'lucro',
       valorTotal: 17400.0,
@@ -108,10 +99,7 @@ export const PRESETS_DESPACHO: PresetModel[] = [
     data: {
       fornecedor: 'Silva Reparos e Elétrica MEI',
       cnpj: '45.888.999/0001-02',
-      responsavel: 'Roberto Almeida (Setor Administrativo)',
       processo: 'AUT-2026/03341',
-      custoEstimado: 950.0,
-      valorSolicitado: 1000.0,
       tipoObjeto: 'servico',
       regimeTributario: 'mei',
       valorTotal: 900.0,

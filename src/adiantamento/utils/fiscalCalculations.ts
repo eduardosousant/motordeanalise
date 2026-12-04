@@ -9,7 +9,6 @@ import { formatarMoeda } from './formatters';
 export function calcularFiscal(data: FiscalFormData): CalculoFiscalResultado {
   const ehServico = data.tipoObjeto === 'servico';
   const valorBruto = Math.max(0, data.valorTotal);
-  const valorSolicitado = Math.max(0, data.valorSolicitado ?? data.custoEstimado ?? 0);
 
   let totalRetencoes = 0;
   let totalAbatimentos = 0;
@@ -111,7 +110,6 @@ export function calcularFiscal(data: FiscalFormData): CalculoFiscalResultado {
 
   return {
     valorBruto,
-    valorSolicitado,
     valorIrrfApurado,
     retemIrrfEfetivo,
     motivoDispensaIrrf,
