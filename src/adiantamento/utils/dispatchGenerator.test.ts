@@ -60,3 +60,22 @@ test('despacho discrimina retenção e líquido a pagar sem incluir conclusão s
   assert.match(texto, /R\$ 988,00/);
   assert.doesNotMatch(texto, /NÃO É SUFICIENTE|É SUFICIENTE|Saldo do Adiantamento/);
 });
+
+test('desconto de ICMS não gera orientação para revisar o valor do adiantamento', () => {
+  const formData: FiscalFormData = {
+    ...formDataBase,
+    tipoObjeto: 'bens',
+    regimeTributario: 'lucro',
+    valorDescontoIcms: 100,
+    possuiSt: false,
+    servicoSujeitoCppMei: false,
+  };
+  const texto = gerarTextoDespacho(formData, calcularFiscal(formData)).html.replace(/\u00a0/g, ' ');
+
+  assert.match(texto, /Abatimentos aplicados diretamente na nota/);
+  assert.match(texto, /R\$ 900,00/);
+  assert.doesNotMatch(
+    texto,
+    /suficiente|insuficiente|revis.{0,30}adiantamento|saldo restante|déficit|sobra excessiva/i,
+  );
+});

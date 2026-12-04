@@ -469,9 +469,6 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                     <div>
                       O abatimento de <b>{formatarMoeda(formData.valorDescontoIcms)}</b> é aplicado diretamente no preço da mercadoria pelo fornecedor. <b>A Autarquia NÃO recolhe guia (DAR) de ICMS.</b>
                     </div>
-                    <div className="text-blue-900 text-[10.5px]">
-                      <b>Revisão do valor solicitado:</b> Como o valor líquido a pagar ({formatarMoeda(Math.max(0, formData.valorTotal - formData.valorDescontoIcms))}) é inferior à cotação bruta inicial, reavalie o valor solicitado no adiantamento para evitar sobra excessiva de recursos.
-                    </div>
                   </div>
                 )}
               </div>

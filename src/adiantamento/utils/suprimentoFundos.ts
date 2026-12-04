@@ -4,7 +4,6 @@
  */
 
 import { CalculoFiscalResultado, FiscalFormData } from '../types/fiscal';
-import { formatarMoeda } from './formatters';
 
 export const TEXTO_SUPRIMENTO_FUNDOS =
   'Aquisição realizada por meio de Suprimento de Fundos. Dispensada a retenção na fonte do Imposto de Renda (IRRF) e das contribuições sociais (CSLL, PIS/Pasep e Cofins), nos termos do art. 4º, inciso XXI, da Instrução Normativa RFB nº 1.234/2012, c/c arts. 45 a 47 do Decreto nº 93.872/1986.';
@@ -21,18 +20,11 @@ export function aplicarSuprimentoFundos(
   const deducoesDetalhadas = calculo.deducoesDetalhadas.filter(
     (item) => !item.nome.toLowerCase().includes('irrf')
   );
-  const roteiroPassos = calculo.roteiroPassos.filter(
-    (passo) => !passo.toLowerCase().includes('irrf')
-  );
-
   const totalRetencoes = retencoesDetalhadas.reduce((total, item) => total + item.valor, 0);
   const totalAbatimentos = calculo.totalAbatimentos;
   const totalDeducoes = totalAbatimentos + totalRetencoes;
   const valorFaturadoAposAbatimento = Math.max(0, calculo.valorBruto - totalAbatimentos);
   const valorLiquido = Math.max(0, valorFaturadoAposAbatimento - totalRetencoes);
-  const valorCppPatronal = calculo.valorCppPatronal || 0;
-  const custoEfetivoTotal = valorFaturadoAposAbatimento + valorCppPatronal;
-  const saldoAdiantamento = calculo.valorSolicitado - custoEfetivoTotal;
 
   return {
     ...calculo,
@@ -44,16 +36,8 @@ export function aplicarSuprimentoFundos(
     totalDeducoes,
     valorFaturadoAposAbatimento,
     valorLiquido,
-    custoEfetivoTotal,
-    saldoAdiantamento,
-    isCustoAtendido: saldoAdiantamento >= 0,
-    margemTexto:
-      saldoAdiantamento >= 0
-        ? `Saldo restante de ${formatarMoeda(saldoAdiantamento)}`
-        : `Déficit de ${formatarMoeda(Math.abs(saldoAdiantamento))}`,
     retencoesDetalhadas,
     deducoesDetalhadas,
-    roteiroPassos,
   };
 }
 
