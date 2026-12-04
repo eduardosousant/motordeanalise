@@ -13,9 +13,6 @@ import { gerarTextoDespacho } from '../adiantamento/utils/dispatchGenerator.js';
 const DEFAULT_FORM_DATA: FiscalFormData = {
   fornecedor: 'Tech Soluções e Informática Ltda',
   cnpj: '12.345.678/0001-90',
-  responsavel: 'Carlos Eduardo Mendes',
-  valorSolicitado: 3000,
-  custoEstimado: 3000,
   tipoObjeto: 'servico',
   regimeTributario: 'simples',
   valorTotal: 2860,
@@ -109,7 +106,7 @@ export const EmailAdiantamentoModule: React.FC = () => {
 
   const handleReset = () => {
     setFormData({
-      fornecedor: '', cnpj: '', responsavel: '', valorSolicitado: 0, custoEstimado: 0,
+      fornecedor: '', cnpj: '',
       tipoObjeto: 'servico', regimeTributario: 'simples', valorTotal: 0,
       suprimentoFundos: false, metodoIrrf: 'aliquota', aliquotaIrrf: 4.8, valorIrrfFixo: 0,
       statusCadastro: 'regular', cnaeCodigo: '9521-5/00', cnaeDescricao: 'Reparação e manutenção de equipamentos',
@@ -137,7 +134,7 @@ export const EmailAdiantamentoModule: React.FC = () => {
 
   const handleLoadFromHistory = (item: DespachoGerado) => {
     setFormData(item.formData);
-    setDespachoGerado({ html: item.htmlContent, plainText: item.plainTextContent });
+    setDespachoGerado(gerarDespachoAtual(item.formData, item.calculo));
     setIsSavedInSession(true);
     window.setTimeout(() => previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   };

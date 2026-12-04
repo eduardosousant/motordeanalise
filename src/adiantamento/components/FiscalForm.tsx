@@ -99,12 +99,12 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 sm:p-6 space-y-6 w-full" id="formulario">
-      {/* 1. Identificação do Fornecedor e Gestão (2 campos por linha) */}
+      {/* 1. Identificação do Fornecedor */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Building2 className="w-4 h-4 text-blue-900" />
-            <span>1. Identificação do Fornecedor e Gestão</span>
+            <span>1. Identificação do Fornecedor</span>
           </h3>
           <button
             type="button"
@@ -156,43 +156,6 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
             )}
           </div>
 
-          {/* Linha 2 - Campo 1: Servidor Responsável */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Servidor Responsável
-            </label>
-            <input
-              type="text"
-              placeholder="Ex: Carlos Eduardo Mendes (Matrícula / Cargo)"
-              value={formData.responsavel}
-              onChange={(e) => onChange({ responsavel: e.target.value })}
-              className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-shadow bg-white"
-            />
-          </div>
-
-          {/* Linha 2 - Campo 2: Valor Solicitado pelo Responsável (Adiantamento) */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-slate-700">
-                Valor Solicitado (R$)
-              </label>
-              <span className="text-[10px] font-semibold text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/60">
-                Adiantamento
-              </span>
-            </div>
-            <input
-              type="number"
-              step="50"
-              min="0"
-              placeholder="0,00"
-              value={formData.valorSolicitado ?? formData.custoEstimado ?? ''}
-              onChange={(e) => {
-                const val = parseFloat(e.target.value) || 0;
-                onChange({ valorSolicitado: val, custoEstimado: val });
-              }}
-              className="w-full px-3.5 py-2 text-xs font-mono-tabular font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-shadow bg-white"
-            />
-          </div>
         </div>
       </div>
 
@@ -469,9 +432,6 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                     <div>
                       O abatimento de <b>{formatarMoeda(formData.valorDescontoIcms)}</b> é aplicado diretamente no preço da mercadoria pelo fornecedor. <b>A Autarquia NÃO recolhe guia (DAR) de ICMS.</b>
                     </div>
-                    <div className="text-blue-900 text-[10.5px]">
-                      <b>Revisão do valor solicitado:</b> Como o valor líquido a pagar ({formatarMoeda(Math.max(0, formData.valorTotal - formData.valorDescontoIcms))}) é inferior à cotação bruta inicial, reavalie o valor solicitado no adiantamento para evitar sobra excessiva de recursos.
-                    </div>
                   </div>
                 )}
               </div>
@@ -544,16 +504,13 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                   {formData.servicoSujeitoCppMei && (
                     <div className="p-2.5 bg-amber-50/80 border border-amber-200 rounded-lg text-[11px] text-amber-900 space-y-1">
                       <div className="font-semibold">
-                        ⚠️ Atenção: Revisão do Valor Solicitado no Adiantamento
+                        CPP Patronal calculada separadamente
                       </div>
                       <div>
                         Valor da guia DARF de CPP (20%): <b>{formatarMoeda(formData.valorTotal * 0.2)}</b>
                       </div>
-                      <div>
-                        Custo total da contratação: <b>{formatarMoeda(formData.valorTotal * 1.2)}</b> (Nota + DARF).
-                      </div>
-                      <div className="text-amber-800 text-[10.5px]">
-                        Se o adiantamento foi solicitado apenas pelo valor da nota, <b>o saldo será insuficiente</b> para pagar a guia da Previdência.
+                      <div className="text-amber-800">
+                        Encargo potencial do contratante; não é retenção na nota nem reduz o valor líquido do MEI.
                       </div>
                     </div>
                   )}

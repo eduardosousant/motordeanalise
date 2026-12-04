@@ -127,114 +127,21 @@ function gerarFundamentacaoLegal(
 }
 
 /**
- * Seção 1 do parecer: orientações práticas e diretas ao responsável pelo adiantamento/suprimento,
- * absorvendo os procedimentos de pagamento e recolhimento de guias sem duplicar explicações.
+ * Apresenta o escopo do resumo tributário sem avaliar a suficiência do adiantamento.
  */
 function gerarOrientacoesSimples(
-  formData: FiscalFormData,
-  calc: CalculoFiscalResultado
+  formData: FiscalFormData
 ): string {
   const ehServico = formData.tipoObjeto === 'servico';
-  const valorSolicitadoFmt = formatarMoeda(calc.valorSolicitado);
-  const valorFaturadoFmt = formatarMoeda(calc.valorFaturadoAposAbatimento);
-  const valorLiquidoFmt = formatarMoeda(calc.valorLiquido);
-  const deficitFmt = formatarMoeda(Math.abs(calc.saldoAdiantamento));
-  const municipioSafe = formData.municipioIss ? escaparHtml(formData.municipioIss) : 'competência';
+  const temCppMei =
+    ehServico && formData.regimeTributario === 'mei' && formData.servicoSujeitoCppMei;
+  const notaFiscal = ehServico ? 'NFS-e' : 'NF-e';
 
-  const fraseObjeto = ehServico
-    ? '<b>Acompanhe e confira a execução:</b> verifique se o serviço foi prestado conforme solicitado antes de liberar o pagamento e registre o ateste.'
-    : '<b>Compre e confira a entrega:</b> verifique item, marca, modelo e quantidade no ato do recebimento e registre o ateste.';
-
-  const fraseGuardarDoc = ehServico
-    ? '<b>Guarde os comprovantes:</b> arquive a NFS-e, o ateste de execução, o comprovante de pagamento e as guias quitadas (se houver) para a prestação de contas.'
-    : '<b>Guarde os comprovantes:</b> arquive a NF-e, o ateste de recebimento e o comprovante de pagamento (além das guias quitadas, se houver) para a prestação de contas.';
-
-  const fraseCustos = ehServico ? 'do serviço' : 'da compra';
-  const temRetencao = calc.totalRetencoes > 0;
-  const valorPagar = temRetencao ? valorLiquidoFmt : valorFaturadoFmt;
-  const issAApurar = ehServico && formData.retemIss && !calc.retemIssEfetivo;
-
-  // Descreve cada guia conforme o fluxo operacional da Gerência (sem parênteses aninhados)
-  const descreverGuias = (): string => {
-    const partes: string[] = [];
-    if (calc.retemIrrfEfetivo) {
-      partes.push(
-        `<b>IRRF de ${formatarMoeda(calc.valorIrrfApurado)}</b> — a guia acompanha este parecer; basta pagar e enviar o comprovante à Gerência de Execução Financeira`
-      );
-    }
-    if (calc.retemInssEfetivo) {
-      partes.push(
-        `<b>INSS de ${formatarMoeda(calc.valorInss)}</b> — solicite o DARF pelo e-mail <code>gerenciafinanceira@detran.mt.gov.br</code> (assunto "DARF INSS ADIANTAMENTO") e efetue o pagamento`
-      );
-    }
-    if (calc.retemIssEfetivo) {
-      partes.push(
-        `<b>ISSQN de ${formatarMoeda(calc.valorIss)}</b> — solicite e pague a DAM na Prefeitura de <b>${municipioSafe}</b> e envie o comprovante`
-      );
-    }
-    if (issAApurar) {
-      partes.push(
-        `<b>ISSQN a apurar</b> — retenção na fonte pela Prefeitura de <b>${municipioSafe}</b>, conforme alíquota municipal aplicada sobre a nota`
-      );
-    }
-    return partes.join('; ');
-  };
-
-  const introSessao = `<i>O essencial para você está nesta seção. As próximas trazem apenas o detalhamento técnico e legal para fins de instrução processual e conferência.</i><br><br>`;
-
-  // Caso especial: serviço MEI sujeito a CPP (encargo patronal de 20%)
-  if (ehServico && formData.regimeTributario === 'mei' && formData.servicoSujeitoCppMei) {
-    const valorCppCalc = calc.valorCppPatronal || calc.valorBruto * 0.2;
-    const custoTotalFmt = formatarMoeda(calc.custoEfetivoTotal);
-    return `${introSessao}O valor de <b>${valorSolicitadoFmt} ${
-      calc.isCustoAtendido
-        ? 'É SUFICIENTE para cobrir todos os custos'
-        : `NÃO É SUFICIENTE — solicite complementação de ${deficitFmt} ANTES de efetuar o pagamento`
-    }.</b><br><br>
-<b>1)</b> ${fraseObjeto}<br>
-<b>2)</b> <b>Pague o valor integral ao prestador:</b> o MEI recebe <b>${valorLiquidoFmt}</b> sem descontos na nota.<br>
-<b>3)</b> <b>Recolha o encargo patronal (CPP 20%):</b> além da nota, a contratação exige o DARF da CPP Patronal de <b>${formatarMoeda(valorCppCalc)}</b> — solicite a guia pelo e-mail <code>gerenciafinanceira@detran.mt.gov.br</code> (assunto "DARF CPP ADIANTAMENTO") e pague. O custo total (serviço + CPP) é de <b>${custoTotalFmt}</b>.<br>
-<b>4)</b> ${fraseGuardarDoc}<br><br>`;
-  }
-
-  if (calc.isCustoAtendido) {
-    // SUFICIENTE COM ABATIMENTO DE ICMS
-    if (calc.totalAbatimentos > 0) {
-      return `${introSessao}O valor de <b>${valorSolicitadoFmt} É SUFICIENTE</b> para cobrir todos os custos ${fraseCustos}.<br><br>
-<b>1)</b> ${fraseObjeto}<br>
-<b>2)</b> <b>Pague o valor exato da nota:</b> o fornecedor deve aplicar o desconto obrigatório de ICMS de <b>${formatarMoeda(calc.totalAbatimentos)}</b>, faturando a NF-e por <b>${valorFaturadoFmt}</b> (não há emissão nem pagamento de DAR de ICMS).${
-        temRetencao ? ` Recolha ainda ${descreverGuias()}.` : ''
-      } Pague ao fornecedor exatamente <b>${valorPagar}</b>.<br>
-<b>3)</b> <b>Trate o saldo do adiantamento:</b> ${
-        calc.saldoAdiantamento > 0
-          ? `como o valor solicitado (<b>${valorSolicitadoFmt}</b>) é maior que o custo final (<b>${formatarMoeda(calc.custoEfetivoTotal)}</b>), restará saldo de <b>${deficitFmt}</b>. Recomenda-se ajustar o valor do adiantamento para <b>${valorFaturadoFmt}</b> ou providenciar a devolução/comprovação do saldo excedente.`
-          : `o valor solicitado corresponde <b>exatamente ao custo final</b> — não há sobra a devolver nem a complementar.`
-      }<br>
-<b>4)</b> ${fraseGuardarDoc}<br><br>`;
-    }
-
-    // PADRÃO: SUFICIENTE SEM ABATIMENTO DE ICMS
-    return `${introSessao}O valor de <b>${valorSolicitadoFmt} É SUFICIENTE</b> para cobrir todos os custos ${fraseCustos}.<br><br>
-<b>1)</b> ${fraseObjeto}<br>
-<b>2)</b> <b>Proceda ao pagamento e às guias:</b> pague ao fornecedor ${
-      temRetencao
-        ? `o valor líquido de <b>${valorLiquidoFmt}</b> (a nota sofre retenção na fonte) e recolha ${descreverGuias()}`
-        : issAApurar
-        ? `<b>até ${valorLiquidoFmt}</b> — como o ISS municipal ainda está a apurar, será descontado o ISS retido na fonte pela Prefeitura de <b>${municipioSafe}</b>`
-        : `o valor integral de <b>${valorLiquidoFmt}</b> (sem retenções nem guias a recolher)`
-    }.<br>
-<b>3)</b> <b>Trate o saldo do adiantamento:</b> ${
-      calc.saldoAdiantamento > 0
-        ? `restará saldo positivo de <b>${deficitFmt}</b>, a ser devolvido ou comprovado na prestação de contas.`
-        : `o valor solicitado corresponde <b>exatamente ao custo final</b> — não há sobra a devolver nem a complementar.`
-    }<br>
-<b>4)</b> ${fraseGuardarDoc}<br><br>`;
-  }
-
-  // INSUFICIENTE
-  return `${introSessao}⚠️ O valor de <b>${valorSolicitadoFmt} NÃO É SUFICIENTE.</b><br><br>
-A operação custa mais do que o solicitado (falta um valor de <b>${deficitFmt}</b> para cobrir o custo total de <b>${formatarMoeda(calc.custoEfetivoTotal)}</b>).<br>
-<b>Ação necessária:</b> antes de efetuar o pagamento, solicite a <b>complementação do valor do adiantamento</b>.<br><br>`;
+  return `<i>Esta análise discrimina os valores da ${notaFiscal}: valor bruto, abatimentos aplicados diretamente na nota, tributos retidos na fonte e valor líquido a pagar. Não avalia a suficiência do valor informado para adiantamento.</i>${
+    temCppMei
+      ? '<br><br>A CPP Patronal está apresentada separadamente como encargo potencial do contratante, conforme o enquadramento informado; não compõe as retenções nem reduz o valor líquido da nota.'
+      : ''
+  }<br><br>`;
 }
 
 /**
@@ -246,94 +153,58 @@ function gerarTabelaSinteseValores(
   calc: CalculoFiscalResultado
 ): string {
   const ehServico = formData.tipoObjeto === 'servico';
-  const valorSolicitadoFmt = formatarMoeda(calc.valorSolicitado);
   const valorFormatado = formatarMoeda(calc.valorBruto);
   const totalAbatimentosFmt = formatarMoeda(calc.totalAbatimentos);
   const valorFaturadoFmt = formatarMoeda(calc.valorFaturadoAposAbatimento);
   const totalRetencoesFmt = formatarMoeda(calc.totalRetencoes);
   const valorLiquidoFmt = formatarMoeda(calc.valorLiquido);
-  const custoEfetivoTotalFmt = formatarMoeda(calc.custoEfetivoTotal);
-  const saldoFmt = formatarMoeda(Math.abs(calc.saldoAdiantamento));
 
   const temCppMei = Boolean(
     ehServico && formData.regimeTributario === 'mei' && formData.servicoSujeitoCppMei
   );
-  const temAbatimentoBens = !ehServico && calc.totalAbatimentos > 0;
   const temRetencao = calc.totalRetencoes > 0;
-  const mostrarValorLiquidoSeparado = temRetencao || temAbatimentoBens;
 
   const linhas: Array<{ desc: string; valor: string; obs: string }> = [
     {
-      desc: 'Valor Solicitado (Adiantamento)',
-      valor: valorSolicitadoFmt,
-      obs: 'Conforme solicitação do responsável',
-    },
-    {
       desc: ehServico ? 'Valor Bruto da Nota' : 'Valor Bruto dos Produtos',
       valor: valorFormatado,
-      obs: 'Valor de tabela / orçamento inicial',
+      obs: 'Valor bruto informado no documento fiscal',
+    },
+    {
+      desc: 'Abatimentos aplicados diretamente na nota',
+      valor: calc.totalAbatimentos > 0 ? `- ${totalAbatimentosFmt}` : 'R$ 0,00',
+      obs: calc.totalAbatimentos > 0
+        ? 'Desoneração aplicada no faturamento, sem guia de recolhimento'
+        : 'Nenhum abatimento informado',
+    },
+    {
+      desc: '<b>Valor faturado após abatimentos</b>',
+      valor: `<b>${valorFaturadoFmt}</b>`,
+      obs: 'Valor bruto após abatimentos aplicados na nota',
+    },
+    {
+      desc: 'Tributos retidos na fonte',
+      valor: temRetencao ? `- ${totalRetencoesFmt}` : 'R$ 0,00',
+      obs: temRetencao
+        ? 'IRRF, INSS e/ou ISSQN, conforme valores informados'
+        : formData.suprimentoFundos
+        ? 'Sem retenções calculadas nesta operação'
+        : 'Sem retenções calculadas',
+    },
+    {
+      desc: '<b>Valor líquido a pagar ao fornecedor</b>',
+      valor: `<b>${valorLiquidoFmt}</b>`,
+      obs: 'Valor bruto menos abatimentos e retenções calculadas',
     },
   ];
 
-  if (temAbatimentoBens) {
-    linhas.push({
-      desc: 'Abatimento / Desconto de ICMS',
-      valor: `- ${totalAbatimentosFmt}`,
-      obs: 'Desoneração direta na NF-e (sem emissão de DAR)',
-    });
-    linhas.push({
-      desc: '<b>Valor Faturado da NF-e</b>',
-      valor: `<b>${valorFaturadoFmt}</b>`,
-      obs: 'Valor líquido após o desconto de ICMS',
-    });
-  }
-
-  linhas.push({
-    desc: 'Retenções Tributárias na Fonte',
-    valor: temRetencao ? `- ${totalRetencoesFmt}` : 'R$ 0,00',
-    obs: temRetencao
-      ? 'IRRF, INSS e/ou ISSQN retidos na fonte'
-      : formData.suprimentoFundos
-      ? 'Dispensadas (Suprimento de Fundos)'
-      : 'Sem retenções na fonte',
-  });
-
-  if (mostrarValorLiquidoSeparado) {
-    linhas.push({
-      desc: '<b>Valor Líquido a Pagar ao Fornecedor</b>',
-      valor: `<b>${valorLiquidoFmt}</b>`,
-      obs: 'Valor efetivo a ser pago ao fornecedor',
-    });
-  }
-
   if (temCppMei) {
     linhas.push({
-      desc: 'Encargo Previdenciário Patronal (CPP 20%)',
+      desc: 'CPP Patronal — encargo separado',
       valor: `+ ${formatarMoeda(calc.valorCppPatronal || 0)}`,
-      obs: 'Recolhimento via DARF pela Autarquia',
+      obs: 'Encargo potencial do contratante; não é retenção na nota',
     });
   }
-
-  linhas.push({
-    desc: 'Custo Efetivo Total da Despesa',
-    valor: custoEfetivoTotalFmt,
-    obs:
-      temRetencao || temCppMei
-        ? 'Nota + encargos/guias aplicáveis'
-        : temAbatimentoBens
-        ? 'Valor faturado após desconto de ICMS'
-        : 'Valor integral da nota (sem encargos/guias)',
-  });
-
-  linhas.push({
-    desc: '<b>Saldo do Adiantamento</b>',
-    valor: `<b>${calc.isCustoAtendido ? `+ ${saldoFmt}` : `- ${saldoFmt}`}</b>`,
-    obs: calc.isCustoAtendido
-      ? calc.saldoAdiantamento > 0
-        ? 'Sobra em relação ao valor solicitado'
-        : 'Valor exato (sem sobra)'
-      : 'Déficit — necessita complementação',
-  });
 
   const rowsHtml = linhas
     .map(
@@ -372,15 +243,10 @@ export function gerarTextoDespacho(
       : 'Lucro Real ou Presumido';
 
   const valorFormatado = formatarMoeda(calc.valorBruto);
-  const valorSolicitadoFmt = formatarMoeda(calc.valorSolicitado);
   const totalAbatimentosFmt = formatarMoeda(calc.totalAbatimentos);
   const totalRetencoesFmt = formatarMoeda(calc.totalRetencoes);
   const valorFaturadoFmt = formatarMoeda(calc.valorFaturadoAposAbatimento);
   const valorLiquidoFmt = formatarMoeda(calc.valorLiquido);
-  const custoEfetivoTotalFmt = formatarMoeda(calc.custoEfetivoTotal);
-
-  const saldoAdiantamentoAbs = Math.abs(calc.saldoAdiantamento);
-  const saldoFmt = formatarMoeda(saldoAdiantamentoAbs);
 
   const municipioSafe = formData.municipioIss ? escaparHtml(formData.municipioIss) : 'competência';
   const cnaeCodigoSafe = formData.cnaeCodigo ? escaparHtml(formData.cnaeCodigo) : '';
@@ -388,56 +254,15 @@ export function gerarTextoDespacho(
   const itemLcSafe = formData.itemLc ? escaparHtml(formData.itemLc) : '14.01';
   const lcDescricaoSafe = formData.lcDescricao ? escaparHtml(formData.lcDescricao) : 'Prestação de serviços';
 
-  // Frases da Situação do Saldo
-  const situacaoSaldoPadrao =
-    saldoAdiantamentoAbs > 0
-      ? `O valor solicitado cobre todas as despesas com <b>saldo positivo de ${saldoFmt}</b> a ser devolvido ou comprovado na prestação de contas.`
-      : `O valor solicitado corresponde <b>exatamente ao custo total</b> da despesa — não há sobra a devolver nem a complementar.`;
-  const situacaoSaldoIcms =
-    saldoAdiantamentoAbs > 0
-      ? `O adiantamento é <b>SUFICIENTE</b> e apresentará sobra de <b>${saldoFmt}</b>. <b>Sugere-se adequar o valor do adiantamento a ${valorFaturadoFmt}</b> para evitar empenho a maior e ajustes na prestação de contas.`
-      : `O valor solicitado corresponde <b>exatamente ao valor faturado da NF-e</b> — não há sobra a devolver nem a complementar.`;
-  const situacaoSaldoMei =
-    saldoAdiantamentoAbs > 0
-      ? `O recurso cobre integralmente o pagamento do prestador e a guia previdenciária da Autarquia, restando <b>saldo de ${saldoFmt}</b> para prestação de contas.`
-      : `O valor solicitado corresponde <b>exatamente ao custo total</b> (nota do MEI + DARF da CPP) — não há sobra a devolver nem a complementar.`;
-
-  const detalheCustosPadrao =
-    calc.totalRetencoes > 0
-      ? `(<b>${custoEfetivoTotalFmt}</b>, sendo <b>${valorLiquidoFmt}</b> repassado ao fornecedor e <b>${totalRetencoesFmt}</b> recolhido em guias tributárias)`
-      : `(<b>${custoEfetivoTotalFmt}</b>, integralmente repassado ao fornecedor — sem retenções nem guias tributárias)`;
-
-  let analiseCustosResp = '';
-  if (calc.totalAbatimentos > 0) {
-    if (calc.isCustoAtendido) {
-      analiseCustosResp = `• <b>Conclusão: ATENDIDO (com ressalva de desconto de ICMS).</b> Do valor solicitado (<b>${valorSolicitadoFmt}</b>) deduzem-se os custos reais da operação (<b>${custoEfetivoTotalFmt}</b>). ${situacaoSaldoIcms}<br>`;
-    } else {
-      analiseCustosResp = `• <b>Conclusão: INSUFICIENTE (valor não cobre os custos).</b> Mesmo considerando o desconto de ICMS de <b>${totalAbatimentosFmt}</b>, o valor solicitado (<b>${valorSolicitadoFmt}</b>) não cobre a nota faturada (<b>${valorFaturadoFmt}</b>), <b>faltando ${saldoFmt}</b>. O responsável deve solicitar a complementação do adiantamento.<br>`;
-    }
-  } else if (ehServico && formData.regimeTributario === 'mei' && formData.servicoSujeitoCppMei) {
-    const valorCppCalc = calc.valorCppPatronal || calc.valorBruto * 0.2;
-    const valorCppFmt = formatarMoeda(valorCppCalc);
-    if (calc.isCustoAtendido) {
-      analiseCustosResp = `• <b>Conclusão: ATENDIDO (encargo patronal MEI incluso).</b> Do valor solicitado (<b>${valorSolicitadoFmt}</b>) deduzem-se a nota do MEI (<b>${valorFormatado}</b>) e a guia de DARF da CPP Patronal de 20% (<b>${valorCppFmt}</b>), totalizando <b>${custoEfetivoTotalFmt}</b>. ${situacaoSaldoMei}<br>`;
-    } else {
-      analiseCustosResp = `• <b>Conclusão: INSUFICIENTE (encargo patronal MEI não coberto).</b> O valor solicitado (<b>${valorSolicitadoFmt}</b>) não cobre a soma da nota do MEI (<b>${valorFormatado}</b>) com a guia de DARF da CPP 20% (<b>${valorCppFmt}</b>), totalizando <b>${custoEfetivoTotalFmt}</b> — <b>faltam ${saldoFmt}</b>. <b>⚠️ AÇÃO OBRIGATÓRIA:</b> ajustar o adiantamento para no mínimo <b>${custoEfetivoTotalFmt}</b>.<br>`;
-    }
-  } else {
-    if (calc.isCustoAtendido) {
-      analiseCustosResp = `• <b>Conclusão: ATENDIDO (saldo suficiente).</b> Do valor solicitado (<b>${valorSolicitadoFmt}</b>) deduzem-se todos os custos da despesa ${detalheCustosPadrao}. ${situacaoSaldoPadrao}<br>`;
-    } else {
-      analiseCustosResp = `• <b>Conclusão: INSUFICIENTE (valor não cobre os custos).</b> Do valor solicitado (<b>${valorSolicitadoFmt}</b>) deduzem-se os custos totais da despesa (<b>${custoEfetivoTotalFmt}</b>: líquido ao fornecedor de <b>${valorLiquidoFmt}</b> + guias de tributos de <b>${totalRetencoesFmt}</b>), <b>faltando ${saldoFmt}</b>. <b>⚠️ AÇÃO NECESSÁRIA:</b> solicitar complementação do adiantamento antes do pagamento.<br>`;
-    }
-  }
+  const analiseTributaria =
+    '• A composição informa separadamente o valor líquido destinado ao fornecedor e os valores retidos na fonte para recolhimento, quando aplicáveis. Abatimentos aplicados diretamente na nota e encargos patronais são apresentados à parte.';
 
   // Cabeçalho de identificação
   let cabecalhoId = '';
-  if (formData.fornecedor || formData.cnpj || formData.responsavel) {
+  if (formData.fornecedor || formData.cnpj) {
     const linhas = [];
     linhas.push(`• <b>Fornecedor:</b> ${formData.fornecedor ? escaparHtml(formData.fornecedor) : 'Não informado'}`);
     linhas.push(`• <b>CNPJ:</b> ${formData.cnpj ? escaparHtml(formData.cnpj) : 'Não informado'}`);
-    linhas.push(`• <b>Servidor Responsável:</b> ${formData.responsavel ? escaparHtml(formData.responsavel) : 'Não informado'}`);
-    linhas.push(`• <b>Valor Solicitado pelo Responsável (Adiantamento):</b> <b>${valorSolicitadoFmt}</b>`);
     cabecalhoId = linhas.join('<br>') + '<br><br>';
   }
 
@@ -511,11 +336,10 @@ export function gerarTextoDespacho(
     let prevNota = '';
     const valorCppCalc = calc.valorCppPatronal || calc.valorBruto * 0.2;
     const valorCppFmt = formatarMoeda(valorCppCalc);
-    const custoTotalMeiFmt = formatarMoeda(calc.valorBruto + valorCppCalc);
 
     if (formData.regimeTributario === 'mei' && formData.servicoSujeitoCppMei) {
-      prevExplicacaoFornecedor = `<b>INSS Prestador (MEI):</b> <b>NÃO HÁ DESCONTO NA NOTA.</b> O MEI recebe o valor integral de <b>${valorFormatado}</b> (o órgão contratante recolherá a CPP Patronal de 20% com recursos próprios via DARF, nos termos do art. 18-B da LC 123/2006).`;
-      prevExplicacaoResponsavel = `• <b>INSS / CPP Patronal (MEI):</b> Sem retenção na nota do prestador; todavia, a Autarquia recolherá 20% de CPP Patronal via DARF (<b>${valorCppFmt}</b>), elevando o custo total para <b>${custoTotalMeiFmt}</b>.`;
+      prevExplicacaoFornecedor = `<b>INSS Prestador (MEI):</b> <b>NÃO HÁ DESCONTO NA NOTA.</b> A CPP Patronal, quando aplicável, é calculada separadamente como encargo do contratante (<b>${valorCppFmt}</b>), conforme enquadramento informado.`;
+      prevExplicacaoResponsavel = `• <b>CPP Patronal (MEI):</b> Valor calculado à parte (<b>${valorCppFmt}</b>) como encargo potencial do contratante, conforme enquadramento informado; não é retenção na nota.`;
     } else if (formData.regimeTributario === 'mei') {
       prevExplicacaoFornecedor = `<b>INSS Prestador:</b> <b>NÃO HÁ RETENÇÃO NEM ENCARGO</b> (art. 18-B, § 1º, da LC 123/2006).`;
       prevExplicacaoResponsavel = `• <b>INSS:</b> Sem retenção para MEI.`;
@@ -560,11 +384,11 @@ export function gerarTextoDespacho(
 
     htmlResult = `Prezados,<br><br>
 ${INTRODUCAO_PARECER}<br><br>
-${cabecalhoId}<b>1. ORIENTAÇÕES PRÁTICAS AO RESPONSÁVEL PELO SUPRIMENTO DE FUNDOS</b><br><br>
-${gerarOrientacoesSimples(formData, calc)}<b>2. MEMÓRIA DE CÁLCULO E ANÁLISE TRIBUTÁRIA</b><br><br>
+${cabecalhoId}<b>1. ESCOPO DA ANÁLISE TRIBUTÁRIA</b><br><br>
+${gerarOrientacoesSimples(formData)}<b>2. MEMÓRIA DE CÁLCULO E ANÁLISE TRIBUTÁRIA</b><br><br>
 <b>Síntese dos Valores</b><br>
-${gerarTabelaSinteseValores(formData, calc)}<b>Parecer Técnico</b><br>
-${analiseCustosResp}${alertaCnaeResponsavel}<br>
+${gerarTabelaSinteseValores(formData, calc)}<b>Composição Fiscal</b><br>
+${analiseTributaria}<br>${alertaCnaeResponsavel}<br>
 ${irrfExplicacaoResponsavel}<br>
 ${prevExplicacaoResponsavel}<br>
 ${issExplicacaoResponsavel}<br><br>
@@ -619,11 +443,11 @@ Atenciosamente,`;
 
     htmlResult = `Prezados,<br><br>
 ${INTRODUCAO_PARECER}<br><br>
-${cabecalhoId}<b>1. ORIENTAÇÕES PRÁTICAS AO RESPONSÁVEL PELO SUPRIMENTO DE FUNDOS</b><br><br>
-${gerarOrientacoesSimples(formData, calc)}<b>2. MEMÓRIA DE CÁLCULO E ANÁLISE TRIBUTÁRIA</b><br><br>
+${cabecalhoId}<b>1. ESCOPO DA ANÁLISE TRIBUTÁRIA</b><br><br>
+${gerarOrientacoesSimples(formData)}<b>2. MEMÓRIA DE CÁLCULO E ANÁLISE TRIBUTÁRIA</b><br><br>
 <b>Síntese dos Valores</b><br>
-${gerarTabelaSinteseValores(formData, calc)}<b>Parecer Técnico</b><br>
-${analiseCustosResp}${alertaCnaeResponsavel}<br>
+${gerarTabelaSinteseValores(formData, calc)}<b>Composição Fiscal</b><br>
+${analiseTributaria}<br>${alertaCnaeResponsavel}<br>
 ${textoTribResponsavel}<br>
 ${irrfExplicacaoResponsavel} Operação de fornecimento de mercadorias não sofre incidência de ISSQN nem retenção de INSS.<br><br>
 <b>3. INFORMAÇÕES AO FORNECEDOR (EMISSÃO DA NF-e)</b><br><br>

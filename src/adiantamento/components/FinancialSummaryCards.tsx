@@ -6,52 +6,50 @@
 import React from 'react';
 import { CalculoFiscalResultado } from '../types/fiscal';
 import { formatarMoeda } from '../utils/formatters';
-import { CheckCircle2, AlertTriangle, ArrowDownRight, Wallet, ReceiptText, ShieldCheck } from 'lucide-react';
+import { ArrowDownRight, ReceiptText, ShieldCheck, Wallet } from 'lucide-react';
 
 interface FinancialSummaryCardsProps {
   calculo: CalculoFiscalResultado;
 }
 
 export const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({ calculo }) => {
-  const possuiAbatimento = calculo.totalAbatimentos > 0;
+  const possuiCpp = Boolean(calculo.valorCppPatronal && calculo.valorCppPatronal > 0);
 
   return (
     <div className="space-y-4 w-full" id="resumo-financeiro">
-      <div className={`grid grid-cols-1 sm:grid-cols-2 ${possuiAbatimento ? 'lg:grid-cols-5' : 'lg:grid-cols-5'} gap-3.5 w-full`}>
-        {/* Card 1: Valor Solicitado pelo Responsável */}
-        <div className="bg-white border border-blue-200 bg-blue-50/20 rounded-xl p-4 shadow-xs hover:border-blue-300 transition-colors">
-          <div className="flex items-center justify-between text-xs text-blue-900 font-semibold mb-1.5">
-            <span>Valor Solicitado (Adiantamento)</span>
-            <Wallet className="w-4 h-4 text-blue-800" />
-          </div>
-          <div className="text-xl sm:text-2xl font-bold text-blue-950 font-mono-tabular tracking-tight">
-            {formatarMoeda(calculo.valorSolicitado)}
-          </div>
-          <div className="text-xs text-blue-800/80 mt-1">
-            Recurso total disponível para a despesa
-          </div>
-        </div>
-
-        {/* Card 2: Valor da Nota Fiscal (Faturado) */}
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${possuiCpp ? 'lg:grid-cols-4 xl:grid-cols-5' : 'lg:grid-cols-4'} gap-3.5 w-full`}>
+        {/* Valor bruto da nota */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:border-slate-300 transition-colors">
           <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
-            <span>Valor Faturado da Nota</span>
+            <span>Valor Bruto</span>
             <ReceiptText className="w-4 h-4 text-slate-400" />
           </div>
           <div className="text-xl sm:text-2xl font-bold text-slate-900 font-mono-tabular tracking-tight">
-            {formatarMoeda(calculo.valorFaturadoAposAbatimento)}
+            {formatarMoeda(calculo.valorBruto)}
           </div>
           <div className="text-xs text-slate-500 mt-1">
-            {possuiAbatimento
-              ? `Bruto ${formatarMoeda(calculo.valorBruto)} - ICMS ${formatarMoeda(calculo.totalAbatimentos)}`
-              : 'Valor total emitido na nota fiscal'}
+            Valor informado na nota fiscal
           </div>
         </div>
 
-        {/* Card 3: Retenções Tributárias na Fonte */}
+        {/* Abatimentos aplicados diretamente no valor faturado */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:border-slate-300 transition-colors">
           <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
-            <span>Retenções na Fonte (Guias)</span>
+            <span>Abatimentos na Nota</span>
+            <ArrowDownRight className="w-4 h-4 text-amber-500" />
+          </div>
+          <div className="text-xl sm:text-2xl font-bold text-amber-600 font-mono-tabular tracking-tight">
+            {calculo.totalAbatimentos > 0 ? `- ${formatarMoeda(calculo.totalAbatimentos)}` : 'R$ 0,00'}
+          </div>
+          <div className="text-xs text-slate-500 mt-1">
+            Faturado após abatimentos: {formatarMoeda(calculo.valorFaturadoAposAbatimento)}
+          </div>
+        </div>
+
+        {/* Tributos retidos na fonte */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:border-slate-300 transition-colors">
+          <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+            <span>Tributos Retidos na Fonte</span>
             <ArrowDownRight className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-xl sm:text-2xl font-bold text-amber-600 font-mono-tabular tracking-tight">
@@ -59,13 +57,13 @@ export const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({ ca
           </div>
           <div className="text-xs text-slate-500 mt-1">
             {calculo.retencoesDetalhadas.length > 0
-              ? `${calculo.retencoesDetalhadas.length} guia(s) ao Fisco (DAR/DARF/DAM)`
-              : 'Sem retenções na fonte a recolher'}
+              ? `${calculo.retencoesDetalhadas.length} retenção(ões) para recolhimento`
+              : 'Sem retenções calculadas'}
           </div>
         </div>
 
-        {/* Card 4: Valor Líquido ao Fornecedor */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:border-slate-300 transition-colors">
+        {/* Valor líquido a pagar ao fornecedor */}
+        <div className="bg-white border border-emerald-200 rounded-xl p-4 shadow-xs hover:border-emerald-300 transition-colors">
           <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
             <span>Líquido ao Fornecedor</span>
             <ReceiptText className="w-4 h-4 text-emerald-600" />
@@ -78,43 +76,20 @@ export const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({ ca
           </div>
         </div>
 
-        {/* Card 5: Cobertura do Adiantamento (Saldo / Déficit) */}
-        <div
-          className={`border rounded-xl p-4 shadow-xs transition-colors ${
-            calculo.isCustoAtendido
-              ? 'bg-emerald-50/50 border-emerald-300'
-              : 'bg-rose-50/60 border-rose-300'
-          }`}
-        >
-          <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-            <span className={calculo.isCustoAtendido ? 'text-emerald-900' : 'text-rose-900'}>
-              {calculo.isCustoAtendido ? 'Saldo do Adiantamento' : 'Déficit no Adiantamento'}
-            </span>
-            {calculo.isCustoAtendido ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 text-rose-600" />
-            )}
+        {possuiCpp && (
+          <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 shadow-xs">
+            <div className="flex items-center justify-between text-xs text-amber-900 font-semibold mb-1.5">
+              <span>CPP Patronal (encargo separado)</span>
+              <Wallet className="w-4 h-4 text-amber-700" />
+            </div>
+            <div className="text-xl sm:text-2xl font-bold text-amber-900 font-mono-tabular tracking-tight">
+              + {formatarMoeda(calculo.valorCppPatronal || 0)}
+            </div>
+            <div className="text-xs text-amber-800 mt-1">
+              Encargo do contratante, se aplicável; não é retenção na nota
+            </div>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span
-              className={`text-xl sm:text-2xl font-bold font-mono-tabular tracking-tight ${
-                calculo.isCustoAtendido ? 'text-emerald-800' : 'text-rose-700'
-              }`}
-            >
-              {calculo.isCustoAtendido ? '+' : '-'} {formatarMoeda(Math.abs(calculo.saldoAdiantamento))}
-            </span>
-          </div>
-          <div
-            className={`text-xs mt-1 font-medium ${
-              calculo.isCustoAtendido ? 'text-emerald-700' : 'text-rose-700'
-            }`}
-          >
-            {calculo.isCustoAtendido
-              ? `Custo total (${formatarMoeda(calculo.custoEfetivoTotal)}) atendido com sobra`
-              : `Custo total (${formatarMoeda(calculo.custoEfetivoTotal)}) excede o recurso`}
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Detalhamento separado: Abatimentos x Retenções */}
@@ -126,7 +101,7 @@ export const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({ ca
               <span>Discriminação Fiscal: Abatimentos em Nota vs Retenções Tributárias</span>
             </div>
             <div className="text-[11px] text-slate-500 font-mono-tabular">
-              Total Geral de Deduções: - {formatarMoeda(calculo.totalDeducoes)}
+              Total de abatimentos e retenções: - {formatarMoeda(calculo.totalDeducoes)}
             </div>
           </div>
 
@@ -178,22 +153,6 @@ export const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({ ca
         </div>
       )}
 
-      {/* Alerta de Custo Total para MEI com CPP de 20% */}
-      {calculo.valorCppPatronal && calculo.valorCppPatronal > 0 ? (
-        <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="space-y-0.5">
-            <div className="font-semibold text-amber-900 flex items-center gap-1.5">
-              <span>⚠️ MEI com CPP Patronal de 20% (art. 18-B da LC 123/2006)</span>
-            </div>
-            <div className="text-[11.5px] text-amber-800">
-              O órgão deve pagar a nota integral ao MEI ({formatarMoeda(calculo.valorBruto)}) + a guia de DARF ({formatarMoeda(calculo.valorCppPatronal)}). Custo efetivo total: <b>{formatarMoeda(calculo.custoTotalComEncargos || 0)}</b>.
-            </div>
-          </div>
-          <div className="text-right shrink-0 text-[11px] text-amber-900 font-semibold bg-white/80 px-2.5 py-1.5 rounded-lg border border-amber-200">
-            Revisar se adiantamento cobre {formatarMoeda(calculo.custoTotalComEncargos || 0)}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 };

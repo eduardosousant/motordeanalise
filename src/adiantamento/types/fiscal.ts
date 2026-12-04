@@ -11,9 +11,6 @@ export type MetodoIrrf = 'aliquota' | 'fixo';
 export interface FiscalFormData {
   fornecedor: string;
   cnpj: string;
-  responsavel: string;
-  valorSolicitado: number;
-  custoEstimado?: number;
   processo?: string;
   setorLotacao?: string;
 
@@ -54,14 +51,6 @@ export interface ItemDeducao {
 
 export interface CalculoFiscalResultado {
   valorBruto: number;
-  valorSolicitado: number;
-  custoEfetivoTotal: number;
-  saldoAdiantamento: number;
-  isCustoAtendido: boolean;
-  margemTexto: string;
-
-  custoEstimado: number;
-  diferencaCusto: number;
 
   valorIrrfApurado: number;
   retemIrrfEfetivo: boolean;
@@ -74,7 +63,6 @@ export interface CalculoFiscalResultado {
   valorDescontoIcms: number;
 
   valorCppPatronal?: number;
-  custoTotalComEncargos?: number;
 
   totalAbatimentos: number;
   totalRetencoes: number;
@@ -85,7 +73,6 @@ export interface CalculoFiscalResultado {
   abatimentosDetalhados: ItemDeducao[];
   retencoesDetalhadas: ItemDeducao[];
   deducoesDetalhadas: ItemDeducao[];
-  roteiroPassos: string[];
 }
 
 export interface DespachoGerado {
