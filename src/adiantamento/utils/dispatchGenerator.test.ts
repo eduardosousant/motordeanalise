@@ -43,6 +43,42 @@ test('despacho mostra CPP separada das retenções e não avalia saldo do adiant
   assert.doesNotMatch(texto, /Servidor Responsável|Valor informado para adiantamento|Valor Solicitado/);
 });
 
+test('MEI recolhe ISSQN no DAS sem retenção na fonte mesmo se o formulário histórico marcar retenção', () => {
+  const formData: FiscalFormData = {
+    ...formDataBase,
+    servicoSujeitoCppMei: false,
+    retemIss: true,
+    valorIss: 85,
+  };
+  const calculo = calcularFiscal(formData);
+  const texto = gerarTextoDespacho(formData, calculo).html;
+
+  assert.equal(calculo.valorIss, 0);
+  assert.equal(calculo.retemIssEfetivo, false);
+  assert.equal(calculo.totalRetencoes, 0);
+  assert.equal(calculo.valorLiquido, formData.valorTotal);
+  assert.match(texto, /recolhimento mensal do MEI junto ao DAS \(SIMEI\)/i);
+  assert.doesNotMatch(texto, /ISSQN:.*(?:Retido na fonte|HAVERÁ RETENÇÃO)/i);
+});
+
+test('mantém a retenção de ISSQN selecionada para prestadores que não são MEI', () => {
+  const formData: FiscalFormData = {
+    ...formDataBase,
+    regimeTributario: 'lucro',
+    aliquotaIrrf: 0,
+    servicoSujeitoCppMei: false,
+    retemIss: true,
+    valorIss: 85,
+  };
+  const calculo = calcularFiscal(formData);
+  const texto = gerarTextoDespacho(formData, calculo).html;
+
+  assert.equal(calculo.valorIss, 85);
+  assert.equal(calculo.retemIssEfetivo, true);
+  assert.equal(calculo.totalRetencoes, 85);
+  assert.match(texto, /ISSQN:<\/b> <b>HAVERÁ RETENÇÃO NA FONTE<\/b>/);
+});
+
 test('despacho discrimina retenção e líquido a pagar sem incluir conclusão sobre adiantamento', () => {
   const formData: FiscalFormData = {
     ...formDataBase,
