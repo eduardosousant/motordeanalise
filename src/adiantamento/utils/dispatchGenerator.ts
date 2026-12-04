@@ -357,7 +357,12 @@ export function gerarTextoDespacho(
     let issExplicacaoFornecedor = '';
     let issExplicacaoResponsavel = '';
     let issNota = '';
-    if (calc.retemIssEfetivo) {
+    if (formData.regimeTributario === 'mei') {
+      issExplicacaoFornecedor =
+        '<b>ISSQN:</b> Sem retenção na fonte; recolhimento mensal do MEI junto ao DAS (SIMEI).';
+      issExplicacaoResponsavel =
+        '• <b>ISSQN:</b> Recolhimento mensal do MEI junto ao DAS (SIMEI), sem retenção na fonte.';
+    } else if (calc.retemIssEfetivo) {
       if (formData.valorIss > 0) {
         issExplicacaoFornecedor = `<b>ISSQN:</b> <b>HAVERÁ RETENÇÃO NA FONTE</b> no valor de <b>${formatarMoeda(formData.valorIss)}</b>, a ser recolhido pelo órgão à Prefeitura de <b>${municipioSafe}</b>.`;
       } else {

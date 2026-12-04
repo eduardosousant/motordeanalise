@@ -69,7 +69,7 @@ export function calcularFiscal(data: FiscalFormData): CalculoFiscalResultado {
   // 3. ISSQN (Serviços) — RETENÇÃO NA FONTE
   let valorIss = 0;
   let retemIssEfetivo = false;
-  if (ehServico && data.retemIss && data.valorIss > 0) {
+  if (ehServico && data.regimeTributario !== 'mei' && data.retemIss && data.valorIss > 0) {
     valorIss = data.valorIss;
     retemIssEfetivo = true;
     totalRetencoes += valorIss;

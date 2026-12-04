@@ -134,7 +134,8 @@ export const EmailAdiantamentoModule: React.FC = () => {
 
   const handleLoadFromHistory = (item: DespachoGerado) => {
     setFormData(item.formData);
-    setDespachoGerado(gerarDespachoAtual(item.formData, item.calculo));
+    const calculoAtual = aplicarSuprimentoFundos(item.formData, calcularFiscal(item.formData));
+    setDespachoGerado(gerarDespachoAtual(item.formData, calculoAtual));
     setIsSavedInSession(true);
     window.setTimeout(() => previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   };

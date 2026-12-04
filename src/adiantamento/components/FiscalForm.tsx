@@ -541,18 +541,24 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                 <span className="text-xs font-bold text-slate-900">
                   ISSQN
                 </span>
-                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={formData.retemIss}
-                    onChange={(e) => onChange({ retemIss: e.target.checked })}
-                    className="rounded text-blue-900 focus:ring-blue-900"
-                  />
-                  <span>Retido na fonte</span>
-                </label>
+                {!ehMei && (
+                  <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={formData.retemIss}
+                      onChange={(e) => onChange({ retemIss: e.target.checked })}
+                      className="rounded text-blue-900 focus:ring-blue-900"
+                    />
+                    <span>Retido na fonte</span>
+                  </label>
+                )}
               </div>
 
-              {formData.retemIss ? (
+              {ehMei ? (
+                <div className="text-[11px] text-slate-600">
+                  Para o MEI, o ISSQN é recolhido mensalmente junto ao DAS (SIMEI), sem retenção na fonte.
+                </div>
+              ) : formData.retemIss ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 mb-1">
