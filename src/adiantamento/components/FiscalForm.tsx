@@ -544,16 +544,13 @@ export const FiscalForm: React.FC<FiscalFormProps> = ({
                   {formData.servicoSujeitoCppMei && (
                     <div className="p-2.5 bg-amber-50/80 border border-amber-200 rounded-lg text-[11px] text-amber-900 space-y-1">
                       <div className="font-semibold">
-                        ⚠️ Atenção: Revisão do Valor Solicitado no Adiantamento
+                        CPP Patronal calculada separadamente
                       </div>
                       <div>
                         Valor da guia DARF de CPP (20%): <b>{formatarMoeda(formData.valorTotal * 0.2)}</b>
                       </div>
-                      <div>
-                        Custo total da contratação: <b>{formatarMoeda(formData.valorTotal * 1.2)}</b> (Nota + DARF).
-                      </div>
-                      <div className="text-amber-800 text-[10.5px]">
-                        Se o adiantamento foi solicitado apenas pelo valor da nota, <b>o saldo será insuficiente</b> para pagar a guia da Previdência.
+                      <div className="text-amber-800">
+                        Encargo potencial do contratante; não é retenção na nota nem reduz o valor líquido do MEI.
                       </div>
                     </div>
                   )}
